@@ -1,8 +1,7 @@
 """Playwright-based browser automation for web crawling."""
 
-import asyncio
+from collections.abc import AsyncIterator
 from contextlib import asynccontextmanager
-from typing import AsyncIterator
 
 from playwright.async_api import Browser, BrowserContext, Page, Playwright, async_playwright
 from pydantic import HttpUrl
@@ -127,7 +126,7 @@ class BrowserManager:
             logger.debug(f"Successfully loaded {url_str} (status: {status_code})")
             return page, final_url, status_code
 
-        except asyncio.TimeoutError as e:
+        except TimeoutError as e:
             await page.close()
             raise PageRetrievalError(f"Timeout navigating to {url_str}") from e
         except Exception as e:

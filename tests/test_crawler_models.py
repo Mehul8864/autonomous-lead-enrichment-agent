@@ -6,9 +6,9 @@ import pytest
 from pydantic import ValidationError
 
 from lead_enrichment.crawler.models import (
+    CrawledPage,
     CrawlResult,
     CrawlStatus,
-    CrawledPage,
     FailedPage,
     ProcessedContent,
 )

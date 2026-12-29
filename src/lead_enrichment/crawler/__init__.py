@@ -2,9 +2,9 @@
 
 from lead_enrichment.crawler.crawler import WebCrawler
 from lead_enrichment.crawler.models import (
+    CrawledPage,
     CrawlResult,
     CrawlStatus,
-    CrawledPage,
     FailedPage,
     ProcessedContent,
 )

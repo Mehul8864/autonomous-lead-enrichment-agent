@@ -1,12 +1,18 @@
 """Command-line interface for lead enrichment system."""
 
 import argparse
+import asyncio
 import sys
 from pathlib import Path
 
 from rich.console import Console
+from rich.progress import Progress, SpinnerColumn, TextColumn
+from rich.table import Table
 
 from lead_enrichment import __version__
+from lead_enrichment.config import get_settings
+from lead_enrichment.crawler import WebCrawler
+from lead_enrichment.extraction.token_optimizer import optimize_content_for_tokens
 from lead_enrichment.logging_config import get_logger, setup_logging
 
 console = Console()
@@ -129,19 +135,126 @@ def main() -> int:
 
     logger.info(f"Processing {len(domains)} domain(s): {', '.join(domains)}")
 
-    # Display current status
+    # Display configuration
     console.print("[bold]📋 Configuration:[/bold]")
     console.print(f"  • Domains: {len(domains)}")
     console.print(f"  • Output: {args.output}")
     console.print(f"  • Verbose: {args.verbose}\n")
 
-    # Placeholder for future implementation
-    console.print("[yellow]ℹ[/yellow] [bold]Foundation Ready[/bold]")
-    console.print("  The project foundation is initialized and ready.")
-    console.print("  Full enrichment pipeline will be implemented in future milestones.\n")
+    try:
+        # Load settings
+        settings = get_settings()
 
-    console.print("[dim]Current milestone: Project foundation and configuration[/dim]")
-    console.print("[dim]Next milestone: Web crawler and content extraction implementation[/dim]\n")
+        # Run crawler
+        return asyncio.run(run_crawler(domains, settings, args.output))
+
+    except KeyboardInterrupt:
+        console.print("\n[yellow]⚠[/yellow] Interrupted by user")
+        return 130
+    except Exception as e:
+        console.print(f"\n[red]✗[/red] Error: {e}")
+        logger.exception("Fatal error")
+        return 1
+
+
+async def run_crawler(domains: list[str], settings, output_path: Path) -> int:
+    """
+    Run the crawler asynchronously.
+
+    Args:
+        domains: Domains to crawl
+        settings: Application settings
+        output_path: Output directory
+
+    Returns:
+        Exit code
+    """
+    console.print("[bold]🚀 Starting Crawler[/bold]\n")
+
+    crawler = WebCrawler(settings)
+
+    with Progress(
+        SpinnerColumn(),
+        TextColumn("[progress.description]{task.description}"),
+        console=console,
+    ) as progress:
+        task = progress.add_task("Crawling domains...", total=len(domains))
+
+        all_results = []
+
+        for i, domain in enumerate(domains, 1):
+            progress.update(task, description=f"Crawling {domain} ({i}/{len(domains)})...")
+
+            try:
+                # Start browser if not already started
+                if not crawler.browser_manager._browser:
+                    await crawler.browser_manager.start()
+
+                result = await crawler.crawl_domain(domain)
+                all_results.append((domain, result))
+
+                # Show brief result
+                status_icon = "✓" if result.status.value in ["completed", "partial"] else "✗"
+                console.print(
+                    f"  {status_icon} {domain}: "
+                    f"{len(result.successfully_crawled_pages)} pages crawled "
+                    f"({result.crawl_duration:.1f}s)"
+                )
+
+            except Exception as e:
+                console.print(f"  ✗ {domain}: Failed ({e})")
+                logger.error(f"Error crawling {domain}: {e}")
+
+            progress.advance(task)
+
+        # Close browser
+        await crawler.browser_manager.close()
+
+    # Display summary
+    console.print("\n[bold]📊 Crawl Summary[/bold]\n")
+
+    summary_table = Table()
+    summary_table.add_column("Domain", style="cyan")
+    summary_table.add_column("Status", style="green")
+    summary_table.add_column("Pages", justify="right")
+    summary_table.add_column("Failed", justify="right")
+    summary_table.add_column("Duration", justify="right")
+
+    total_pages = 0
+    total_failed = 0
+
+    for domain, result in all_results:
+        status_color = "green" if result.status.value == "completed" else "yellow" if result.status.value == "partial" else "red"
+        summary_table.add_row(
+            domain,
+            f"[{status_color}]{result.status.value}[/{status_color}]",
+            str(len(result.successfully_crawled_pages)),
+            str(len(result.failed_pages)),
+            f"{result.crawl_duration:.1f}s",
+        )
+        total_pages += len(result.successfully_crawled_pages)
+        total_failed += len(result.failed_pages)
+
+    console.print(summary_table)
+
+    console.print(f"\n[bold]Total:[/bold] {total_pages} pages crawled, {total_failed} failed\n")
+
+    # Show token optimization stats for first domain as example
+    if all_results and all_results[0][1].successfully_crawled_pages:
+        domain, result = all_results[0]
+        if result.successfully_crawled_pages:
+            console.print(f"[bold]🔧 Token Optimization Example ({domain}):[/bold]")
+            processed = optimize_content_for_tokens(
+                result.successfully_crawled_pages,
+                settings.max_context_tokens,
+                domain,
+            )
+            console.print(f"  • Original: {processed.estimated_original_tokens:,} tokens")
+            console.print(f"  • Optimized: {processed.final_context_tokens:,} tokens")
+            console.print(f"  • Reduction: {processed.reduction_percentage:.1f}%")
+            console.print(f"  • Pages included: {len(processed.source_urls)}\n")
+
+    console.print("[dim]Note: LLM extraction will be implemented in future milestones[/dim]\n")
 
     return 0
 

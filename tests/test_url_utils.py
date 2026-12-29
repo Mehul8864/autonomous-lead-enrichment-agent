@@ -1,6 +1,5 @@
 """Tests for URL utilities."""
 
-import pytest
 
 from lead_enrichment.crawler.url_utils import (
     calculate_url_priority,

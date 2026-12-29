@@ -145,7 +145,7 @@ def optimize_content_for_tokens(
     current_tokens = 0
     included_urls = []
 
-    for page, relevance in pages_with_scores:
+    for page, _relevance in pages_with_scores:
         if not page.clean_content.strip():
             continue
 

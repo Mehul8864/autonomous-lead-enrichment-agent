@@ -28,21 +28,24 @@ This system will provide:
 
 ## Current Status
 
-**Milestone 1 Complete** ✅ - Project Foundation
+**Milestone 2 Complete** ✅ - Autonomous Web Crawling and Content Extraction
 
-The foundational architecture is fully implemented:
-- ✅ Centralized configuration management with environment validation
-- ✅ Pydantic v2 data models with comprehensive validation
-- ✅ Exception hierarchy for structured error handling
-- ✅ Rich logging with console-friendly formatting
-- ✅ CLI foundation with argument parsing
-- ✅ Automated test suite (28 tests passing)
-- ✅ Professional project structure and documentation
+The crawler and extraction system is fully implemented:
+- ✅ Playwright-based asynchronous browser automation
+- ✅ Intelligent page discovery and prioritization
+- ✅ JavaScript-rendered content support
+- ✅ BeautifulSoup4 and Trafilatura content extraction
+- ✅ HTML cleaning and normalization
+- ✅ Email extraction from pages
+- ✅ Token budget optimization for LLM context
+- ✅ Content relevance scoring and prioritization
+- ✅ Resilient multi-domain crawling with error handling
+- ✅ CLI integration with progress reporting
+- ✅ Comprehensive test suite (73+ tests passing)
 
 **Next Milestones**:
-- Milestone 2: Web crawler and content extraction implementation
 - Milestone 3: LLM integration and structured extraction
-- Milestone 4: Advanced features (search, navigation, cost tracking)
+- Milestone 4: Advanced features (search, enhanced navigation, cost tracking)
 - Milestone 5: Testing, optimization, and final polish
 
 ## Technology Stack
@@ -129,8 +132,9 @@ autonomous-lead-enrichment-agent/
    pip install -r requirements.txt
    ```
 
-4. **Install Playwright browsers** (required for future milestones):
+4. **Install Playwright browsers**:
    ```bash
+   # Install Chromium for browser automation
    playwright install chromium
    ```
 
@@ -159,25 +163,54 @@ The system uses environment variables for configuration. See `.env.example` for 
 
 ## Usage
 
-### Command Line Interface
-
-The CLI foundation is ready. Full functionality will be available in future milestones.
+### Quick Start
 
 ```bash
-# Display help
-python main.py --help
-
-# Process company domains (foundation ready, full implementation pending)
+# Process company domains with autonomous crawling
 python main.py --domains postman.com supabase.com vapi.ai
-
-# Specify output directory
-python main.py --domains example.com --output results/
 
 # Enable verbose logging
 python main.py --domains example.com --verbose
 
 # Load domains from file
 python main.py --domains companies.txt
+```
+
+### What It Does
+
+The crawler will:
+1. Launch a headless Chromium browser
+2. Navigate to each company's homepage
+3. Discover and prioritize relevant internal pages (About, Team, Contact, etc.)
+4. Extract clean content from each page
+5. Remove HTML noise, scripts, and boilerplate
+6. Optimize content to fit within token budgets
+7. Display crawl statistics and results
+
+### Example Output
+
+```
+🚀 Starting Crawler
+
+  ✓ postman.com: 10 pages crawled (45.2s)
+  ✓ supabase.com: 8 pages crawled (32.1s)
+  ✓ vapi.ai: 7 pages crawled (28.5s)
+
+📊 Crawl Summary
+
+Domain         Status     Pages  Failed  Duration
+─────────────────────────────────────────────────
+postman.com    completed  10     0       45.2s
+supabase.com   completed  8      1       32.1s
+vapi.ai        completed  7      0       28.5s
+
+Total: 25 pages crawled, 1 failed
+
+🔧 Token Optimization Example (postman.com):
+  • Original: 15,432 tokens
+  • Optimized: 8,120 tokens
+  • Reduction: 47.4%
+  • Pages included: 10
 ```
 
 ### Domain Input File Format

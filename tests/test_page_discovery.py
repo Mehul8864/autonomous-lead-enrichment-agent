@@ -113,7 +113,7 @@ def test_duplicate_url_handling():
     """
 
     discovery = PageDiscovery("https://example.com", max_pages=10)
-    links = discovery.discover_links_from_html(html, "https://example.com")
+    discovery.discover_links_from_html(html, "https://example.com")
 
     # Should only discover unique normalized URLs
     assert len(discovery.discovered_urls) == 1

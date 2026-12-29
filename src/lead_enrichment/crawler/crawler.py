@@ -4,15 +4,12 @@ import asyncio
 import time
 from urllib.parse import urlparse
 
-from pydantic import HttpUrl
-
 from lead_enrichment.config import Settings
 from lead_enrichment.crawler.browser import BrowserManager
 from lead_enrichment.crawler.models import CrawlResult, CrawlStatus, FailedPage
 from lead_enrichment.crawler.page_discovery import PageDiscovery
-from lead_enrichment.exceptions import CrawlingError, PageRetrievalError
+from lead_enrichment.exceptions import PageRetrievalError
 from lead_enrichment.extraction.content_processor import process_html_to_crawled_page
-from lead_enrichment.extraction.token_optimizer import optimize_content_for_tokens
 from lead_enrichment.logging_config import get_logger
 
 logger = get_logger(__name__)
