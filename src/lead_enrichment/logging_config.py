@@ -1,8 +1,6 @@
 """Centralized logging configuration."""
 
 import logging
-import sys
-from typing import Optional
 
 from rich.console import Console
 from rich.logging import RichHandler
@@ -11,11 +9,11 @@ from rich.logging import RichHandler
 def setup_logging(level: str = "INFO", rich_tracebacks: bool = True) -> logging.Logger:
     """
     Configure application logging with Rich formatting.
-    
+
     Args:
         level: Logging level (DEBUG, INFO, WARNING, ERROR, CRITICAL)
         rich_tracebacks: Enable Rich exception formatting
-        
+
     Returns:
         Configured root logger
     """
@@ -58,10 +56,10 @@ def setup_logging(level: str = "INFO", rich_tracebacks: bool = True) -> logging.
 def get_logger(name: str) -> logging.Logger:
     """
     Get a logger instance for a specific module.
-    
+
     Args:
         name: Logger name (typically __name__)
-        
+
     Returns:
         Logger instance
     """

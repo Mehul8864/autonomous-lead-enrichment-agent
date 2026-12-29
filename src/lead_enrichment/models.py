@@ -1,13 +1,12 @@
 """Pydantic models for structured company intelligence data."""
 
 from datetime import datetime
-from enum import Enum
-from typing import List, Optional
+from enum import StrEnum
 
 from pydantic import BaseModel, EmailStr, Field, HttpUrl, field_validator
 
 
-class ProcessingStatus(str, Enum):
+class ProcessingStatus(StrEnum):
     """Processing status for company intelligence extraction."""
 
     PENDING = "pending"
@@ -30,18 +29,18 @@ class LeadershipMember(BaseModel):
         description="Job title or role within the company",
         min_length=2,
     )
-    linkedin_url: Optional[HttpUrl] = Field(
+    linkedin_url: HttpUrl | None = Field(
         default=None,
         description="LinkedIn profile URL if available",
     )
-    source_url: Optional[HttpUrl] = Field(
+    source_url: HttpUrl | None = Field(
         default=None,
         description="Source page where this information was found",
     )
 
     @field_validator("linkedin_url")
     @classmethod
-    def validate_linkedin_url(cls, v: Optional[HttpUrl]) -> Optional[HttpUrl]:
+    def validate_linkedin_url(cls, v: HttpUrl | None) -> HttpUrl | None:
         """Validate that LinkedIn URLs point to linkedin.com domain."""
         if v is not None:
             url_str = str(v)
@@ -85,7 +84,7 @@ class CompanyIntelligence(BaseModel):
     """Structured company intelligence data."""
 
     # Company Identification
-    company_name: Optional[str] = Field(
+    company_name: str | None = Field(
         default=None,
         description="Official company name",
     )
@@ -95,25 +94,25 @@ class CompanyIntelligence(BaseModel):
     )
 
     # Company Information
-    company_overview: Optional[str] = Field(
+    company_overview: str | None = Field(
         default=None,
         description="Two-sentence company overview",
         max_length=500,
     )
-    target_audience: Optional[str] = Field(
+    target_audience: str | None = Field(
         default=None,
         description="Ideal Customer Profile (ICP) or target audience description",
         max_length=1000,
     )
 
     # Contact Information
-    contact_emails: List[EmailStr] = Field(
+    contact_emails: list[EmailStr] = Field(
         default_factory=list,
         description="Public business contact email addresses",
     )
 
     # Leadership Team
-    leadership: List[LeadershipMember] = Field(
+    leadership: list[LeadershipMember] = Field(
         default_factory=list,
         description="Leadership team members with roles and LinkedIn profiles",
     )
@@ -125,13 +124,13 @@ class CompanyIntelligence(BaseModel):
         ge=0.0,
         le=1.0,
     )
-    confidence_rationale: Optional[str] = Field(
+    confidence_rationale: str | None = Field(
         default=None,
         description="Explanation for the confidence score",
     )
 
     # Metadata
-    source_urls: List[HttpUrl] = Field(
+    source_urls: list[HttpUrl] = Field(
         default_factory=list,
         description="URLs of pages used for extraction",
     )
@@ -143,18 +142,18 @@ class CompanyIntelligence(BaseModel):
         default=ProcessingStatus.PENDING,
         description="Current processing status",
     )
-    warnings: List[str] = Field(
+    warnings: list[str] = Field(
         default_factory=list,
         description="Warnings or issues encountered during extraction",
     )
-    evidence: List[Evidence] = Field(
+    evidence: list[Evidence] = Field(
         default_factory=list,
         description="Supporting evidence for extracted information",
     )
 
     @field_validator("company_overview")
     @classmethod
-    def validate_overview_sentences(cls, v: Optional[str]) -> Optional[str]:
+    def validate_overview_sentences(cls, v: str | None) -> str | None:
         """Validate that company overview is concise."""
         if v is not None and v.strip():
             # Count sentences (simple heuristic)
@@ -165,7 +164,7 @@ class CompanyIntelligence(BaseModel):
 
     @field_validator("contact_emails")
     @classmethod
-    def validate_unique_emails(cls, v: List[EmailStr]) -> List[EmailStr]:
+    def validate_unique_emails(cls, v: list[EmailStr]) -> list[EmailStr]:
         """Ensure email list contains unique addresses."""
         return list(dict.fromkeys(v))  # Preserves order while removing duplicates
 

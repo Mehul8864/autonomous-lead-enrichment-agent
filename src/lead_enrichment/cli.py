@@ -3,25 +3,23 @@
 import argparse
 import sys
 from pathlib import Path
-from typing import List, Optional
 
 from rich.console import Console
 
 from lead_enrichment import __version__
-from lead_enrichment.logging_config import setup_logging, get_logger
-
+from lead_enrichment.logging_config import get_logger, setup_logging
 
 console = Console()
 logger = get_logger(__name__)
 
 
-def parse_args(args: Optional[List[str]] = None) -> argparse.Namespace:
+def parse_args(args: list[str] | None = None) -> argparse.Namespace:
     """
     Parse command-line arguments.
-    
+
     Args:
         args: Argument list to parse (defaults to sys.argv)
-        
+
     Returns:
         Parsed arguments namespace
     """
@@ -71,18 +69,18 @@ For more information, visit: https://github.com/Mehul8864/autonomous-lead-enrich
     return parser.parse_args(args)
 
 
-def load_domains_from_file(file_path: Path) -> List[str]:
+def load_domains_from_file(file_path: Path) -> list[str]:
     """
     Load domains from a text file (one per line).
-    
+
     Args:
         file_path: Path to file containing domains
-        
+
     Returns:
         List of domain strings
     """
     try:
-        with open(file_path, "r") as f:
+        with open(file_path) as f:
             domains = [line.strip() for line in f if line.strip() and not line.startswith("#")]
         logger.info(f"Loaded {len(domains)} domains from {file_path}")
         return domains
@@ -94,7 +92,7 @@ def load_domains_from_file(file_path: Path) -> List[str]:
 def main() -> int:
     """
     Main CLI entry point.
-    
+
     Returns:
         Exit code (0 for success, non-zero for failure)
     """
@@ -115,7 +113,7 @@ def main() -> int:
         return 1
 
     # Process domains input
-    domains: List[str] = []
+    domains: list[str] = []
     for domain_input in args.domains:
         input_path = Path(domain_input)
         if input_path.exists() and input_path.is_file():

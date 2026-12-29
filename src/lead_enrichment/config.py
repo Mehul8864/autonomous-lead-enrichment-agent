@@ -1,8 +1,6 @@
 """Centralized configuration management for lead enrichment system."""
 
-import os
 from pathlib import Path
-from typing import Optional
 
 from pydantic import Field, field_validator
 from pydantic_settings import BaseSettings, SettingsConfigDict
@@ -27,13 +25,13 @@ class Settings(BaseSettings):
         default="gpt-4o-mini",
         description="OpenAI model to use",
     )
-    openai_base_url: Optional[str] = Field(
+    openai_base_url: str | None = Field(
         default=None,
         description="Optional OpenAI API base URL for custom endpoints",
     )
 
     # Search API Configuration (optional)
-    search_api_key: Optional[str] = Field(
+    search_api_key: str | None = Field(
         default=None,
         description="Optional search API key for enhanced discovery",
     )
@@ -70,6 +68,22 @@ class Settings(BaseSettings):
         description="Maximum concurrent domains to process",
         ge=1,
         le=10,
+    )
+    max_crawl_depth: int = Field(
+        default=3,
+        description="Maximum crawl depth from homepage",
+        ge=1,
+        le=5,
+    )
+    crawl_delay_seconds: float = Field(
+        default=1.0,
+        description="Polite delay between page requests (seconds)",
+        ge=0.1,
+        le=10.0,
+    )
+    user_agent: str = Field(
+        default="Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/120.0.0.0 Safari/537.36",
+        description="User agent string for browser",
     )
 
     # Token Management
@@ -119,10 +133,10 @@ class Settings(BaseSettings):
 def get_settings() -> Settings:
     """
     Get application settings instance.
-    
+
     Returns:
         Configured Settings instance
-        
+
     Raises:
         ValueError: If required configuration is missing or invalid
     """
