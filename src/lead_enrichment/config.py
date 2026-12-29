@@ -1,0 +1,131 @@
+"""Centralized configuration management for lead enrichment system."""
+
+import os
+from pathlib import Path
+from typing import Optional
+
+from pydantic import Field, field_validator
+from pydantic_settings import BaseSettings, SettingsConfigDict
+
+
+class Settings(BaseSettings):
+    """Application configuration with environment variable support."""
+
+    model_config = SettingsConfigDict(
+        env_file=".env",
+        env_file_encoding="utf-8",
+        case_sensitive=False,
+        extra="ignore",
+    )
+
+    # OpenAI Configuration
+    openai_api_key: str = Field(
+        ...,
+        description="OpenAI API key for LLM extraction",
+    )
+    openai_model: str = Field(
+        default="gpt-4o-mini",
+        description="OpenAI model to use",
+    )
+    openai_base_url: Optional[str] = Field(
+        default=None,
+        description="Optional OpenAI API base URL for custom endpoints",
+    )
+
+    # Search API Configuration (optional)
+    search_api_key: Optional[str] = Field(
+        default=None,
+        description="Optional search API key for enhanced discovery",
+    )
+
+    # Logging Configuration
+    log_level: str = Field(
+        default="INFO",
+        description="Logging level (DEBUG, INFO, WARNING, ERROR, CRITICAL)",
+    )
+
+    # Browser Configuration
+    browser_headless: bool = Field(
+        default=True,
+        description="Run browser in headless mode",
+    )
+
+    # Request Configuration
+    request_timeout: int = Field(
+        default=30,
+        description="HTTP request timeout in seconds",
+        ge=5,
+        le=300,
+    )
+
+    # Crawling Limits
+    max_pages_per_domain: int = Field(
+        default=10,
+        description="Maximum pages to crawl per domain",
+        ge=1,
+        le=100,
+    )
+    max_concurrent_domains: int = Field(
+        default=3,
+        description="Maximum concurrent domains to process",
+        ge=1,
+        le=10,
+    )
+
+    # Token Management
+    max_context_tokens: int = Field(
+        default=100000,
+        description="Maximum tokens for LLM context",
+        ge=1000,
+        le=200000,
+    )
+
+    # Output Configuration
+    output_path: Path = Field(
+        default=Path("output"),
+        description="Directory for output files",
+    )
+
+    @field_validator("log_level")
+    @classmethod
+    def validate_log_level(cls, v: str) -> str:
+        """Validate log level is acceptable."""
+        valid_levels = {"DEBUG", "INFO", "WARNING", "ERROR", "CRITICAL"}
+        v_upper = v.upper()
+        if v_upper not in valid_levels:
+            raise ValueError(f"log_level must be one of {valid_levels}")
+        return v_upper
+
+    @field_validator("output_path")
+    @classmethod
+    def ensure_path(cls, v: Path) -> Path:
+        """Ensure output path is a Path object."""
+        if isinstance(v, str):
+            return Path(v)
+        return v
+
+    def validate_required_config(self) -> None:
+        """Validate that all required configuration is present."""
+        if not self.openai_api_key or self.openai_api_key == "your-api-key-here":
+            raise ValueError(
+                "OPENAI_API_KEY is required. Set it in .env file or environment variable."
+            )
+
+    def create_output_directory(self) -> None:
+        """Create output directory if it doesn't exist."""
+        self.output_path.mkdir(parents=True, exist_ok=True)
+
+
+def get_settings() -> Settings:
+    """
+    Get application settings instance.
+    
+    Returns:
+        Configured Settings instance
+        
+    Raises:
+        ValueError: If required configuration is missing or invalid
+    """
+    settings = Settings()
+    settings.validate_required_config()
+    return settings
