@@ -94,6 +94,26 @@ class Settings(BaseSettings):
         le=200000,
     )
 
+    # LLM Configuration
+    llm_timeout: int = Field(
+        default=60,
+        description="LLM API request timeout in seconds",
+        ge=10,
+        le=300,
+    )
+    llm_max_retries: int = Field(
+        default=3,
+        description="Maximum retry attempts for transient LLM errors",
+        ge=0,
+        le=10,
+    )
+    llm_temperature: float = Field(
+        default=0.1,
+        description="LLM temperature for extraction (lower = more deterministic)",
+        ge=0.0,
+        le=2.0,
+    )
+
     # Output Configuration
     output_path: Path = Field(
         default=Path("output"),
