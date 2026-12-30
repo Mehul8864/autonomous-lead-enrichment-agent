@@ -1,0 +1,18 @@
+{
+  "_readme": "IMPORTANT: This is a placeholder. Generate real output using: python main.py --domains postman.com supabase.com vapi.ai --output output/output.json",
+  "_instructions": "See docs/sample-output-generation.md for detailed instructions",
+  "_requirements": [
+    "Valid OPENAI_API_KEY in .env file",
+    "Optional: TAVILY_API_KEY for LinkedIn discovery",
+    "Run the actual pipeline command to generate real extraction results"
+  ],
+  "metadata": {
+    "generated_at": "PLACEHOLDER - Run actual pipeline",
+    "total_domains": 0,
+    "successful_domains": 0,
+    "failed_domains": 0,
+    "model": "gpt-4o-mini",
+    "version": "1.0.0"
+  },
+  "companies": []
+}

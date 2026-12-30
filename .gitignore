@@ -52,7 +52,7 @@ logs/
 output/
 *.json
 !tests/**/*.json
-!output/sample_output.json
+!output/output.json
 
 # OS
 .DS_Store
