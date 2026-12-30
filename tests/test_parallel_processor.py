@@ -126,3 +126,59 @@ async def test_concurrency_limit(settings):
 
     # Max concurrent should not exceed limit
     assert max_concurrent <= settings.max_concurrent_domains
+
+
+@pytest.mark.asyncio
+async def test_groq_concurrency_limit():
+    """Test that Groq uses lower concurrency limit."""
+    groq_settings = Settings(
+        llm_provider="groq",
+        groq_api_key="test-key",
+        max_concurrent_domains=3,
+        groq_max_concurrent_domains=1,
+    )
+
+    processor = ParallelProcessor(groq_settings)
+
+    # Should use Groq-specific concurrency
+    assert processor.max_concurrent == 1
+
+    concurrent_count = []
+    max_concurrent = 0
+
+    async def mock_process(domain: str) -> CompanyIntelligence:
+        """Mock processing that tracks concurrency."""
+        nonlocal max_concurrent
+        concurrent_count.append(1)
+        max_concurrent = max(max_concurrent, len(concurrent_count))
+        await asyncio.sleep(0.05)
+        concurrent_count.pop()
+
+        return CompanyIntelligence(
+            domain=domain,
+            processing_status=ProcessingStatus.COMPLETED,
+            confidence_score=0.8,
+        )
+
+    # Process multiple domains
+    domains = [f"domain{i}.com" for i in range(3)]
+    await processor.process_domains(domains, mock_process)
+
+    # Max concurrent should be 1 for Groq
+    assert max_concurrent == 1
+
+
+@pytest.mark.asyncio
+async def test_openai_uses_standard_concurrency():
+    """Test that OpenAI uses standard concurrency limit."""
+    openai_settings = Settings(
+        llm_provider="openai",
+        openai_api_key="test-key",
+        max_concurrent_domains=3,
+        groq_max_concurrent_domains=1,
+    )
+
+    processor = ParallelProcessor(openai_settings)
+
+    # Should use standard concurrency for OpenAI
+    assert processor.max_concurrent == 3

@@ -1,7 +1,8 @@
 """Retry logic for LLM API calls."""
 
 import asyncio
-from typing import Any, Callable, TypeVar
+from collections.abc import Callable
+from typing import Any, TypeVar
 
 from lead_enrichment.exceptions import LLMExtractionError
 from lead_enrichment.logging_config import get_logger
@@ -48,10 +49,17 @@ async def retry_with_backoff(
         except LLMExtractionError as e:
             error_msg = str(e).lower()
 
-            # Don't retry authentication or validation errors
+            # Don't retry authentication, validation, or request too large errors
             if any(
                 keyword in error_msg
-                for keyword in ["authentication", "api_key", "invalid", "validation"]
+                for keyword in [
+                    "authentication",
+                    "api_key",
+                    "invalid",
+                    "validation",
+                    "request too large",
+                    "too large",
+                ]
             ):
                 logger.error(f"Non-retryable error: {e}")
                 raise
@@ -64,14 +72,31 @@ async def retry_with_backoff(
             # Retry for transient errors
             if any(
                 keyword in error_msg
-                for keyword in ["rate_limit", "timeout", "connection", "server"]
+                for keyword in ["rate_limit", "rate limit", "timeout", "connection", "server"]
             ):
+                # Extract retry-after from rate limit errors
+                retry_after = None
+                if "rate_limit" in error_msg or "rate limit" in error_msg:
+                    # Try to parse "retry after Xs" or "retry after X seconds"
+                    import re
+
+                    match = re.search(r"retry after (\d+)", error_msg)
+                    if match:
+                        retry_after = float(match.group(1))
+                        logger.info(f"Extracted retry-after: {retry_after}s from error message")
+
+                # Use retry-after if available, otherwise use exponential backoff
+                actual_delay = retry_after if retry_after is not None else delay
+
                 logger.warning(
                     f"Transient error on attempt {attempt + 1}/{max_retries + 1}: {e}. "
-                    f"Retrying in {delay:.1f}s..."
+                    f"Retrying in {actual_delay:.1f}s..."
                 )
-                await asyncio.sleep(delay)
-                delay *= backoff_factor
+                await asyncio.sleep(actual_delay)
+
+                # Only increase delay for exponential backoff (not when using retry-after)
+                if retry_after is None:
+                    delay *= backoff_factor
                 continue
 
             # Unknown error - don't retry

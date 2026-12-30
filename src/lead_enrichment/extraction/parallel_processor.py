@@ -21,7 +21,13 @@ class ParallelProcessor:
             settings: Application settings
         """
         self.settings = settings
-        self.max_concurrent = settings.max_concurrent_domains
+        # Use Groq-specific concurrency if Groq provider
+        if settings.llm_provider == "groq":
+            self.max_concurrent = settings.groq_max_concurrent_domains
+            logger.info(f"Using Groq concurrency limit: {self.max_concurrent}")
+        else:
+            self.max_concurrent = settings.max_concurrent_domains
+            logger.info(f"Using standard concurrency limit: {self.max_concurrent}")
 
     async def process_domains(
         self,

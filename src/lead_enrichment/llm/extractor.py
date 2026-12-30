@@ -53,6 +53,7 @@ class IntelligenceExtractor:
             return await self.llm_client.extract_structured(
                 prompt=prompt,
                 response_model=CompanyIntelligenceExtraction,
+                domain=processed_content.domain,
             )
 
         extraction = await retry_with_backoff(_extract, max_retries=self.settings.llm_max_retries)
@@ -64,13 +65,27 @@ class IntelligenceExtractor:
         if not extraction.company_website and processed_content.source_urls:
             extraction.company_website = processed_content.source_urls[0]
 
-        # Set extraction status
-        extraction.extraction_status = "completed"
-
-        logger.info(
-            f"Successfully extracted intelligence for {processed_content.domain} "
-            f"(confidence: {extraction.confidence_score:.2f})"
-        )
+        # Check completeness before marking as completed
+        if extraction.is_complete():
+            extraction.extraction_status = "completed"
+            logger.info(
+                f"Successfully extracted intelligence for {processed_content.domain} "
+                f"(confidence: {extraction.confidence_score:.2f})"
+            )
+        else:
+            extraction.extraction_status = "incomplete"
+            extraction.add_warning(
+                "Extraction incomplete: missing required information "
+                "(company_name, overview, or contacts/leadership)"
+            )
+            logger.warning(
+                f"Incomplete extraction for {processed_content.domain}: "
+                f"company_name={bool(extraction.company_name)}, "
+                f"overview={bool(extraction.company_overview)}, "
+                f"emails={len(extraction.public_contacts.contact_emails)}, "
+                f"leadership={len(extraction.leadership)}, "
+                f"confidence={extraction.confidence_score:.2f}"
+            )
 
         return extraction
 

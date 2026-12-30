@@ -16,9 +16,15 @@ class Settings(BaseSettings):
         extra="ignore",
     )
 
+    # LLM Provider Configuration
+    llm_provider: str = Field(
+        default="openai",
+        description="LLM provider to use (openai or groq)",
+    )
+
     # OpenAI Configuration
-    openai_api_key: str = Field(
-        ...,
+    openai_api_key: str | None = Field(
+        default=None,
         description="OpenAI API key for LLM extraction",
     )
     openai_model: str = Field(
@@ -28,6 +34,16 @@ class Settings(BaseSettings):
     openai_base_url: str | None = Field(
         default=None,
         description="Optional OpenAI API base URL for custom endpoints",
+    )
+
+    # Groq Configuration
+    groq_api_key: str | None = Field(
+        default=None,
+        description="Groq API key for LLM extraction",
+    )
+    groq_model: str = Field(
+        default="openai/gpt-oss-120b",
+        description="Groq model to use",
     )
 
     # Search API Configuration (optional - Tavily)
@@ -66,9 +82,15 @@ class Settings(BaseSettings):
     )
     max_concurrent_domains: int = Field(
         default=3,
-        description="Maximum concurrent domains to process",
+        description="Maximum concurrent domains to process (OpenAI default)",
         ge=1,
         le=10,
+    )
+    groq_max_concurrent_domains: int = Field(
+        default=1,
+        description="Maximum concurrent domains for Groq (conservative due to rate limits)",
+        ge=1,
+        le=5,
     )
     max_crawl_depth: int = Field(
         default=3,
@@ -93,6 +115,12 @@ class Settings(BaseSettings):
         description="Maximum tokens for LLM context",
         ge=1000,
         le=200000,
+    )
+    groq_max_tokens_per_request: int = Field(
+        default=6000,
+        description="Maximum tokens per Groq request (staying below 8K TPM limit)",
+        ge=1000,
+        le=10000,
     )
 
     # LLM Configuration
@@ -131,6 +159,16 @@ class Settings(BaseSettings):
             raise ValueError(f"log_level must be one of {valid_levels}")
         return v_upper
 
+    @field_validator("llm_provider")
+    @classmethod
+    def validate_llm_provider(cls, v: str) -> str:
+        """Validate LLM provider is supported."""
+        valid_providers = {"openai", "groq"}
+        v_lower = v.lower()
+        if v_lower not in valid_providers:
+            raise ValueError(f"llm_provider must be one of {valid_providers}")
+        return v_lower
+
     @field_validator("output_path")
     @classmethod
     def ensure_path(cls, v: Path) -> Path:
@@ -146,10 +184,21 @@ class Settings(BaseSettings):
 
     def validate_required_config(self) -> None:
         """Validate that all required configuration is present."""
-        if not self.openai_api_key or self.openai_api_key == "your-api-key-here":
-            raise ValueError(
-                "OPENAI_API_KEY is required. Set it in .env file or environment variable."
-            )
+        # Validate based on selected provider
+        if self.llm_provider == "openai":
+            if not self.openai_api_key or self.openai_api_key == "your-api-key-here":
+                raise ValueError(
+                    "OPENAI_API_KEY is required when using OpenAI provider. "
+                    "Set it in .env file or environment variable."
+                )
+        elif self.llm_provider == "groq":
+            if not self.groq_api_key or self.groq_api_key == "your-groq-api-key-here":
+                raise ValueError(
+                    "GROQ_API_KEY is required when using Groq provider. "
+                    "Set it in .env file or environment variable."
+                )
+        else:
+            raise ValueError(f"Unknown LLM provider: {self.llm_provider}")
 
     def create_output_directory(self) -> None:
         """Create output directory if it doesn't exist."""
