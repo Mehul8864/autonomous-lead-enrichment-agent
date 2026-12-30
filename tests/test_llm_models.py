@@ -130,12 +130,13 @@ def test_company_intelligence_extraction_overview_sentences():
     )
     assert extraction.company_overview is not None
 
-    # Invalid - too many sentences
-    with pytest.raises(ValidationError):
-        CompanyIntelligenceExtraction(
-            domain="example.com",
-            company_overview="First. Second. Third. Fourth.",
-        )
+    # Too many sentences - should truncate to 2
+    extraction = CompanyIntelligenceExtraction(
+        domain="example.com",
+        company_overview="First. Second. Third. Fourth.",
+    )
+    # Should be truncated to first 2 sentences
+    assert extraction.company_overview == "First. Second."
 
 
 def test_company_intelligence_add_warning():

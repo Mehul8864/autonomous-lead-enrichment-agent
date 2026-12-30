@@ -139,6 +139,28 @@ class CompanyIntelligenceExtraction(BaseModel):
         description="Two-sentence company overview",
         max_length=500,
     )
+
+    @field_validator("company_overview")
+    @classmethod
+    def validate_overview_sentences(cls, v: str | None) -> str | None:
+        """Ensure company overview is exactly 2 sentences or warn."""
+        if v is None:
+            return v
+
+        # Count sentences (simple heuristic: split by . ! ?)
+        import re
+
+        sentences = [s.strip() for s in re.split(r'[.!?]+', v) if s.strip()]
+
+        if len(sentences) > 2:
+            # Truncate to 2 sentences and reconstruct
+            truncated = '. '.join(sentences[:2])
+            if not truncated.endswith('.'):
+                truncated += '.'
+            return truncated
+
+        return v
+
     industry: str | None = Field(
         default=None,
         description="Primary industry or sector",
@@ -207,17 +229,6 @@ class CompanyIntelligenceExtraction(BaseModel):
         default="pending",
         description="Status of extraction process",
     )
-
-    @field_validator("company_overview")
-    @classmethod
-    def validate_overview_sentences(cls, v: str | None) -> str | None:
-        """Validate that company overview is concise."""
-        if v is not None and v.strip():
-            # Count sentences (simple heuristic)
-            sentence_endings = v.count(".") + v.count("!") + v.count("?")
-            if sentence_endings > 3:
-                raise ValueError("Company overview should be approximately two sentences")
-        return v
 
     @field_validator("confidence_score")
     @classmethod

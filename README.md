@@ -17,6 +17,7 @@ Sales and marketing teams need accurate, up-to-date company intelligence to pers
 This system will provide:
 
 - **Autonomous Web Crawling**: Playwright-based browser automation with JavaScript rendering support
+- **RFC 9309 Robots.txt Compliance**: Respects robots.txt with fail-closed behavior for server errors
 - **Intelligent Navigation**: Agentic exploration to discover relevant internal pages (About, Team, Contact)
 - **Content Extraction**: Clean text extraction using BeautifulSoup4 and Trafilatura with token optimization
 - **LLM-Powered Analysis**: Structured extraction using OpenAI with Pydantic validation
@@ -38,14 +39,14 @@ The autonomous lead enrichment system is production-ready with comprehensive doc
 - ✅ LLM-powered structured intelligence extraction
 - ✅ External search integration (Tavily API)
 - ✅ LinkedIn profile discovery
-- ✅ Robots.txt compliance
+- ✅ **RFC 9309 Robots.txt compliance** - Fail-closed for server errors, respects disallow rules
 - ✅ Token usage tracking with tiktoken
 - ✅ Parallel multi-domain processing
 - ✅ Confidence scoring with evidence
 - ✅ Graceful failure handling
 
 **Quality Assurance:**
-- ✅ 165 comprehensive tests (100% passing)
+- ✅ 178 comprehensive tests (100% passing)
 - ✅ End-to-end integration tests
 - ✅ Type safety with Pydantic v2
 - ✅ Ruff linting and formatting
@@ -166,13 +167,17 @@ autonomous-lead-enrichment-agent/
 The system uses environment variables for configuration. See `.env.example` for all options:
 
 ### Required Configuration
-- `OPENAI_API_KEY`: Your OpenAI API key
+- `LLM_PROVIDER`: Choose "openai" or "groq" (default: groq for free usage)
+- `OPENAI_API_KEY`: Your OpenAI API key (if using OpenAI provider)
+- `GROQ_API_KEY`: Your Groq API key (if using Groq provider - **free tier available**)
 
 ### Optional Configuration
 - `OPENAI_MODEL`: Model to use (default: gpt-4o-mini)
+- `GROQ_MODEL`: Groq model to use (default: openai/gpt-oss-120b)
 - `LOG_LEVEL`: Logging verbosity (default: INFO)
 - `BROWSER_HEADLESS`: Run browser headless (default: true)
 - `MAX_PAGES_PER_DOMAIN`: Pages to crawl per domain (default: 10)
+- `GROQ_MAX_TOKENS_PER_REQUEST`: Maximum tokens per Groq request (default: 5000)
 - `OUTPUT_PATH`: Output directory (default: output)
 
 ## Usage
@@ -198,22 +203,33 @@ python main.py --domains companies.txt
 Set required environment variables in `.env`:
 
 ```bash
-# Required
-OPENAI_API_KEY=your-api-key-here
+# LLM Provider - Choose "openai" or "groq"
+LLM_PROVIDER=groq
 
-# Optional - for LinkedIn discovery
+# Groq Configuration (Free tier available at https://console.groq.com)
+GROQ_API_KEY=your-groq-api-key-here
+GROQ_MODEL=openai/gpt-oss-120b
+
+# OR OpenAI Configuration
+# OPENAI_API_KEY=your-openai-api-key-here
+# OPENAI_MODEL=gpt-4o-mini
+
+# Optional - for enhanced LinkedIn discovery
 TAVILY_API_KEY=your-tavily-key
 ```
+
+**Note:** The system is configured to use Groq by default, which offers a generous free tier. Get your free API key at https://console.groq.com/keys
 
 ### What It Does
 
 The autonomous research agent will:
 1. Crawl each company's website (respecting robots.txt)
-2. Extract and optimize content for LLM context
-3. Use OpenAI to extract structured intelligence
-4. Optionally search for missing LinkedIn profiles
-5. Calculate confidence scores with evidence
-6. Generate structured JSON output with all findings
+2. Extract and optimize content for LLM context (including LinkedIn profile URLs from pages)
+3. Use LLM (Groq or OpenAI) to extract structured intelligence
+4. Identify target audience/ICP from website content
+5. Optionally search for missing LinkedIn profiles via external search
+6. Calculate confidence scores with supporting evidence
+7. Generate structured JSON output with all findings
 
 ### Example Output
 
@@ -329,9 +345,10 @@ This project demonstrates:
 - LLM integration with structured outputs (Pydantic v2)
 - Web automation and intelligent content extraction
 - External API integration (search, LinkedIn discovery)
+- RFC 9309 robots.txt compliance (fail-closed for errors)
 - Parallel processing and resource management
 - Evidence-backed information extraction
-- Comprehensive testing (165 tests, 100% passing)
+- Comprehensive testing (178 tests, 100% passing)
 - Production-quality code with full documentation
 
 **Assignment Deliverables:**

@@ -61,6 +61,53 @@ def extract_emails_from_html(html: str) -> list[str]:
     return list(emails)
 
 
+def extract_linkedin_urls_from_html(html: str) -> dict[str, str]:
+    """
+    Extract LinkedIn profile URLs with associated context (names, titles).
+
+    Args:
+        html: HTML content
+
+    Returns:
+        Dictionary mapping LinkedIn URLs to their context text
+    """
+    linkedin_profiles = {}
+
+    soup = BeautifulSoup(html, "html.parser")
+
+    # Find all links to LinkedIn profiles
+    for link in soup.find_all("a", href=re.compile(r"linkedin\.com/in/[^/\s]+", re.I)):
+        href = link.get("href", "").strip()
+
+        # Normalize LinkedIn URL
+        if "linkedin.com/in/" in href.lower():
+            # Extract clean profile URL
+            match = re.search(r"(https?://[^/]*linkedin\.com/in/[^/\s?#]+)", href, re.I)
+            if match:
+                url = match.group(1)
+
+                # Get context: link text and surrounding text
+                context_parts = []
+
+                # Link text itself
+                link_text = link.get_text(strip=True)
+                if link_text:
+                    context_parts.append(link_text)
+
+                # Parent element text (e.g., name + title)
+                parent = link.find_parent(["div", "p", "li", "span", "td"])
+                if parent:
+                    parent_text = parent.get_text(strip=True)
+                    # Limit context length
+                    if parent_text and len(parent_text) < 200:
+                        context_parts.append(parent_text)
+
+                context = " | ".join(context_parts) if context_parts else url
+                linkedin_profiles[url] = context
+
+    return linkedin_profiles
+
+
 def extract_with_trafilatura(html: str) -> str | None:
     """
     Extract main content using Trafilatura.
@@ -147,5 +194,16 @@ def extract_clean_content(html: str) -> tuple[str, list[str]]:
 
     # Extract emails separately
     emails = extract_emails_from_html(html)
+
+    # Extract LinkedIn URLs with context
+    linkedin_profiles = extract_linkedin_urls_from_html(html)
+
+    # Append LinkedIn profiles to content if found
+    if linkedin_profiles:
+        linkedin_section = "\n\n## LinkedIn Profiles Found\n"
+        for url, context in linkedin_profiles.items():
+            linkedin_section += f"- {url}: {context}\n"
+        clean_text = (clean_text or "") + linkedin_section
+        logger.debug(f"Found {len(linkedin_profiles)} LinkedIn profile(s)")
 
     return clean_text or "", emails

@@ -1,5 +1,7 @@
 """Extraction prompts for company intelligence."""
 
+import json
+
 
 def build_extraction_prompt(domain: str, content: str, source_urls: list[str]) -> str:
     """
@@ -13,68 +15,78 @@ def build_extraction_prompt(domain: str, content: str, source_urls: list[str]) -
     Returns:
         Formatted extraction prompt
     """
-    source_list = "\n".join(f"- {url}" for url in source_urls)
+    source_list = "\n".join(f"- {url}" for url in source_urls[:5])  # Limit sources
 
-    prompt = f"""Extract structured company intelligence from the following website content for {domain}.
+    # Minimal example matching exact schema
+    schema_example = {
+        "company_name": "Example Corp",
+        "domain": domain,
+        "company_overview": "Example Corp builds developer tools for API development. They serve enterprise and SMB customers globally.",
+        "industry": "Software",
+        "products_or_services": ["API Platform", "Developer Tools", "Integration Solutions"],
+        "headquarters": "San Francisco, CA",
+        "company_website": f"https://{domain}",
+        "customer_profile": {
+            "target_audience": "Software developers and engineering teams at B2B companies",
+            "customer_segments": ["Enterprise (500+ employees)", "SMB (50-500 employees)"],
+            "ideal_company_types": ["B2B SaaS Companies", "Technology Startups", "Financial Services Firms"],
+            "buyer_personas": ["CTO", "VP Engineering", "Engineering Manager", "Lead Developer"],
+            "use_cases": ["API Development", "Third-party Integration", "Workflow Automation"],
+            "target_industries": ["Technology", "Financial Services", "E-commerce"],
+        },
+        "public_contacts": {
+            "contact_emails": ["hello@example.com"],
+            "contact_page_url": f"https://{domain}/contact",
+            "support_page_url": f"https://{domain}/support",
+            "sales_page_url": f"https://{domain}/sales",
+        },
+        "leadership": [
+            {
+                "full_name": "Jane Smith",
+                "job_title": "CEO & Co-Founder",
+                "linkedin_url": "https://linkedin.com/in/janesmith",
+                "supporting_source_url": f"https://{domain}/about",
+                "confidence": 0.95,
+            }
+        ],
+        "evidence": [
+            {
+                "field_name": "industry",
+                "extracted_value": "Software",
+                "source_url": f"https://{domain}/about",
+                "supporting_excerpt": "We build software tools for developers",
+            }
+        ],
+        "confidence_score": 0.85,
+        "confidence_rationale": "Clear company info found across multiple pages",
+        "missing_fields": ["headquarters"],
+        "warnings": [],
+    }
 
-**IMPORTANT INSTRUCTIONS:**
+    prompt = f"""Extract company intelligence for {domain} from the content below.
 
-1. Extract ONLY information explicitly stated in the provided content
-2. Do NOT fabricate, guess, or infer information
-3. For the company overview, write EXACTLY TWO clear, concise sentences
-4. For leadership, only include people explicitly identified with roles
-5. Only include LinkedIn URLs if they are explicitly mentioned
-6. For emails, only include public business contact addresses
-7. If information is not available, leave fields empty or null
-8. Provide high confidence only when evidence is clear and explicit
+**CRITICAL: Follow this EXACT JSON schema. All field names and types must match precisely.**
 
-**SOURCE PAGES:**
+{json.dumps(schema_example, indent=2)}
+
+**RULES:**
+1. Extract ONLY explicitly stated information - never fabricate
+2. target_audience: a STRING describing who the company serves (look for "for developers", "enterprise teams", "businesses that...", customer quotes, case studies)
+3. customer_segments, ideal_company_types: infer from use cases, pricing pages, testimonials
+4. confidence must be a NUMBER between 0.0 and 1.0 (not string)
+5. leadership: extract names and titles from About, Team, Leadership pages - look for "CEO", "Co-Founder", "CTO", etc.
+6. linkedin_url: extract ONLY if explicitly linked on the page (look for linkedin.com/in/ URLs near names)
+7. evidence entries REQUIRE: field_name, extracted_value, source_url, supporting_excerpt
+8. domain field is REQUIRED (use: {domain})
+9. company_overview: exactly 2 concise sentences describing what the company does
+10. Leave optional fields as null or [] if not found - never guess or fabricate
+
+**SOURCES:**
 {source_list}
 
-**WEBSITE CONTENT:**
-
+**CONTENT:**
 {content}
 
-**EXTRACTION REQUIREMENTS:**
-
-Company Information:
-- Extract the official company name
-- Write a two-sentence overview describing what the company does and who they serve
-- Identify the industry or sector
-- List main products or services
-- Note headquarters location ONLY if explicitly stated
-- Include the company website URL
-
-Customer Profile:
-- Identify target audience and customer segments
-- Note ideal company types (B2B, B2C, Enterprise, SMB, etc.)
-- Extract buyer personas if mentioned
-- List use cases if described
-- Identify target industries served
-
-Public Contacts:
-- Extract public business email addresses
-- Note URLs for contact, support, and sales pages if found
-
-Leadership:
-- Extract names and titles of founders, executives, and key team members
-- Include LinkedIn URLs ONLY if explicitly provided
-- Note the source page where each person was mentioned
-- Assign confidence based on clarity of information
-
-Evidence:
-- For key claims, provide supporting excerpts from the content
-- Reference the source URL for each piece of evidence
-
-Quality Assessment:
-- Calculate overall confidence based on:
-  * Completeness of information
-  * Quality and clarity of sources
-  * Agreement between multiple pages
-  * Explicit vs. implied information
-- List any important fields that could not be extracted
-- Note any warnings or limitations
-
-Remember: It's better to leave a field empty than to guess or fabricate information."""
+Respond with ONLY valid JSON matching the schema above."""
 
     return prompt
