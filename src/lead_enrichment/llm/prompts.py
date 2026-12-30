@@ -71,15 +71,17 @@ def build_extraction_prompt(domain: str, content: str, source_urls: list[str]) -
 
 **RULES:**
 1. Extract ONLY explicitly stated information - never fabricate
-2. target_audience: a STRING describing who the company serves (look for "for developers", "enterprise teams", "businesses that...", customer quotes, case studies)
-3. customer_segments, ideal_company_types: infer from use cases, pricing pages, testimonials
+2. target_audience: a STRING describing who the company serves (look for "for developers", "enterprise teams", "businesses that...", pricing tiers, case studies)
+3. customer_segments, ideal_company_types: infer from use cases, pricing pages, case studies
 4. confidence must be a NUMBER between 0.0 and 1.0 (not string)
-5. leadership: extract names and titles from About, Team, Leadership pages - look for "CEO", "Co-Founder", "CTO", etc.
-6. linkedin_url: extract ONLY if explicitly linked on the page (look for linkedin.com/in/ URLs near names)
-7. evidence entries REQUIRE: field_name, extracted_value, source_url, supporting_excerpt
-8. domain field is REQUIRED (use: {domain})
-9. company_overview: exactly 2 concise sentences describing what the company does
-10. Leave optional fields as null or [] if not found - never guess or fabricate
+5. leadership: extract ONLY from official About, Team, or Leadership pages - NOT from customer testimonials or unrelated quotes
+6. leadership: If a person's name appears in a customer quote or testimonial, do NOT include them as company leadership
+7. linkedin_url: extract ONLY if explicitly linked on the page (look for linkedin.com/in/ URLs near names)
+8. evidence entries REQUIRE: field_name, extracted_value, source_url, supporting_excerpt
+9. domain field is REQUIRED (use: {domain})
+10. company_overview: exactly 2 concise sentences - check spelling and grammar
+11. confidence_rationale: ALWAYS provide a brief explanation for the confidence score
+12. Leave optional fields as null or [] if not found - never guess or fabricate
 
 **SOURCES:**
 {source_list}

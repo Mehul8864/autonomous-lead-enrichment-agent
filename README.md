@@ -1,368 +1,562 @@
 # Autonomous Lead Enrichment Agent
 
-A professional Python-based company intelligence enrichment system that accepts company domains, autonomously explores their public websites, and extracts structured business intelligence using LLM-powered analysis.
+A Python-based system that autonomously crawls company websites, extracts business intelligence using LLM-powered analysis, and generates structured JSON output with confidence scoring and evidence tracking.
 
 ## Problem Statement
 
-Sales and marketing teams need accurate, up-to-date company intelligence to personalize outreach and qualify leads. Manual research is time-consuming and doesn't scale. This system automates the extraction of:
+Sales and marketing teams need accurate company intelligence to personalize outreach and qualify leads. Manual research doesn't scale. This system automates the extraction of:
 
-- Company overview and positioning
-- Target audience / Ideal Customer Profile (ICP)
+- Company overview and industry
+- Target audience and Ideal Customer Profile (ICP)
 - Public business contact emails
-- Leadership team members with roles and LinkedIn profiles
-- Confidence scoring for data quality
+- Leadership team members with LinkedIn profiles
+- Confidence scores with supporting evidence
 
-## Planned Capabilities
+## Key Features
 
-This system will provide:
+- **Autonomous Web Crawling**: Playwright-based browser automation with JavaScript rendering
+- **Intelligent Page Discovery**: Prioritizes About, Team, Contact, and Company pages
+- **RFC 9309 Robots.txt Compliance**: Respects robots.txt rules with fail-closed behavior
+- **Content Optimization**: Filters boilerplate, optimizes for LLM token limits
+- **LLM-Powered Extraction**: Structured output via Groq (free tier) or OpenAI
+- **LinkedIn URL Discovery**: Extracts profile links directly from crawled pages
+- **Confidence Scoring**: 0.0-1.0 scores based on data completeness and quality
+- **Evidence Tracking**: Links every extracted claim to source URLs and excerpts
+- **Graceful Degradation**: Handles missing data, timeouts, and errors without crashing
+- **Free to Run**: Uses Groq's free tier by default (no paid APIs required)
 
-- **Autonomous Web Crawling**: Playwright-based browser automation with JavaScript rendering support
-- **RFC 9309 Robots.txt Compliance**: Respects robots.txt with fail-closed behavior for server errors
-- **Intelligent Navigation**: Agentic exploration to discover relevant internal pages (About, Team, Contact)
-- **Content Extraction**: Clean text extraction using BeautifulSoup4 and Trafilatura with token optimization
-- **LLM-Powered Analysis**: Structured extraction using OpenAI with Pydantic validation
-- **Quality Assurance**: Confidence scoring with supporting evidence and source tracking
-- **Failure Recovery**: Graceful degradation and partial results when data is unavailable
-- **Search Integration**: Optional search API support for enhanced company discovery
-- **Cost Tracking**: Token usage and API cost monitoring
-- **Professional Output**: Structured JSON with comprehensive metadata
+## Architecture
 
-## Current Status
+```
+┌─────────────┐      ┌──────────────┐      ┌─────────────┐
+│   CLI       │─────▶│  Orchestrator│─────▶│   Output    │
+│ (main.py)   │      │  (agent/)    │      │ (JSON file) │
+└─────────────┘      └──────────────┘      └─────────────┘
+                            │
+                    ┌───────┴────────┐
+                    │                │
+              ┌─────▼─────┐    ┌────▼──────┐
+              │  Crawler  │    │    LLM    │
+              │(Playwright│    │ Extractor │
+              │ + robots) │    │ (Groq/OAI)│
+              └───────────┘    └───────────┘
+                    │
+              ┌─────▼─────┐
+              │  Content  │
+              │ Processor │
+              │ (cleaner/ │
+              │ optimizer)│
+              └───────────┘
+```
 
-**🎉 SUBMISSION READY - All 5 Milestones Complete**
+### Execution Flow
 
-The autonomous lead enrichment system is production-ready with comprehensive documentation:
-
-**Core Implementation:**
-- ✅ Autonomous web crawling with Playwright
-- ✅ Intelligent page navigation and content extraction
-- ✅ LLM-powered structured intelligence extraction
-- ✅ External search integration (Tavily API)
-- ✅ LinkedIn profile discovery
-- ✅ **RFC 9309 Robots.txt compliance** - Fail-closed for server errors, respects disallow rules
-- ✅ Token usage tracking with tiktoken
-- ✅ Parallel multi-domain processing
-- ✅ Confidence scoring with evidence
-- ✅ Graceful failure handling
-
-**Quality Assurance:**
-- ✅ 178 comprehensive tests (100% passing)
-- ✅ End-to-end integration tests
-- ✅ Type safety with Pydantic v2
-- ✅ Ruff linting and formatting
-- ✅ Professional error handling
-
-**Documentation:**
-- ✅ Architecture documentation
-- ✅ Setup and installation guide
-- ✅ Sample output generation guide
-- ✅ Loom demo script (2-3 min)
-- ✅ Assignment requirements verification
-- ✅ Submission email template
-
-**Submission Requirements:**
-See `docs/final-submission-email.md` for complete submission checklist and email template.
-
-## Technology Stack
-
-### Core Dependencies
-- **Python 3.11+**: Modern Python with type hints
-- **Playwright**: Browser automation with JavaScript rendering
-- **BeautifulSoup4**: HTML parsing and navigation
-- **Trafilatura**: Web content extraction and cleaning
-- **Pydantic v2**: Data validation and settings management
-- **OpenAI SDK**: LLM integration for structured extraction
-
-### Additional Libraries
-- **httpx**: Modern async HTTP client
-- **Rich**: Beautiful console output and logging
-- **python-dotenv**: Environment variable management
-
-### Development Tools
-- **pytest**: Testing framework with async support
-- **Ruff**: Fast Python linter and formatter
+1. **Input**: Domain list (e.g., postman.com, supabase.com, vapi.ai)
+2. **Crawl**: Playwright fetches homepage and discovers internal pages
+3. **Filter**: Robots.txt compliance, URL deduplication, priority scoring
+4. **Extract**: HTML parsing, boilerplate removal, LinkedIn URL extraction
+5. **Optimize**: Token counting, content truncation to fit LLM limits
+6. **Analyze**: LLM extracts structured intelligence with Pydantic validation
+7. **Score**: Confidence calculation based on completeness
+8. **Output**: Structured JSON with metadata, evidence, and warnings
 
 ## Repository Structure
 
 ```
 autonomous-lead-enrichment-agent/
+├── main.py                        # Entry point (runs CLI)
+├── pyproject.toml                 # Dependencies and package config
+├── .env.example                   # Environment variable template
+├── README.md                      # This file
 │
-├── src/lead_enrichment/       # Main application package
-│   ├── __init__.py            # Package initialization
-│   ├── config.py              # Centralized configuration
-│   ├── models.py              # Pydantic data models
-│   ├── exceptions.py          # Custom exceptions
-│   ├── logging_config.py      # Logging configuration
-│   ├── cli.py                 # Command-line interface
-│   ├── crawler/               # Web crawling components
-│   ├── extraction/            # Content extraction
-│   ├── llm/                   # LLM integration
-│   └── utils/                 # Utility functions
+├── src/lead_enrichment/           # Main application package
+│   ├── cli.py                     # Command-line interface
+│   ├── config.py                  # Settings (Pydantic)
+│   ├── models.py                  # Output data models
+│   ├── exceptions.py              # Custom exceptions
+│   ├── logging_config.py          # Logging setup
+│   │
+│   ├── agent/                     # Orchestration layer
+│   │   ├── orchestrator.py        # Main workflow coordinator
+│   │   ├── decision_engine.py     # Completeness checks
+│   │   ├── state.py               # Research state model
+│   │   └── tools.py               # Crawler, processor, LLM tools
+│   │
+│   ├── crawler/                   # Web crawling
+│   │   ├── crawler.py             # Playwright automation
+│   │   ├── robots.py              # Robots.txt parser
+│   │   ├── page_discovery.py      # Link discovery & prioritization
+│   │   └── url_utils.py           # URL normalization & filtering
+│   │
+│   ├── extraction/                # Content processing
+│   │   ├── html_parser.py         # BeautifulSoup + Trafilatura
+│   │   ├── content_cleaner.py     # Boilerplate removal
+│   │   ├── token_optimizer.py     # LLM context optimization
+│   │   └── tokenizer.py           # Token counting (tiktoken fallback)
+│   │
+│   ├── llm/                       # LLM integration
+│   │   ├── client.py              # OpenAI-compatible client (Groq/OpenAI)
+│   │   ├── models.py              # Extraction Pydantic schemas
+│   │   ├── prompts.py             # Extraction prompt templates
+│   │   ├── confidence.py          # Confidence scoring logic
+│   │   └── retry.py               # Retry logic with backoff
+│   │
+│   ├── search/                    # Optional external search
+│   │   ├── client.py              # Tavily API client (optional)
+│   │   └── linkedin_discovery.py  # LinkedIn profile search
+│   │
+│   └── output/                    # Output formatting
+│       ├── json_writer.py         # JSON file writer
+│       ├── serializers.py         # Model → JSON conversion
+│       └── metadata.py            # Output metadata
 │
-├── tests/                     # Test suite
-│   ├── test_config.py         # Configuration tests
-│   ├── test_models.py         # Model validation tests
-│   └── test_cli.py            # CLI tests
+├── tests/                         # Test suite (206 tests)
+│   ├── test_config.py
+│   ├── test_crawler.py
+│   ├── test_extraction.py
+│   ├── test_llm_models.py
+│   ├── test_confidence.py
+│   ├── test_robots_integration.py
+│   └── ...
 │
-├── docs/                      # Documentation
-│   └── architecture.md        # System architecture
+├── docs/                          # Documentation
+│   └── architecture.md
 │
-├── main.py                    # Entry point
-├── requirements.txt           # Python dependencies
-├── pyproject.toml             # Package configuration
-├── .env.example               # Environment template
-├── .gitignore                 # Git exclusions
-└── README.md                  # This file
+└── output/                        # Generated output (gitignored)
+    └── output.json                # Sample result (not committed)
 ```
+
+## Technologies Used
+
+### Core Dependencies
+- **Python 3.11+**: Modern type hints and asyncio
+- **Playwright 1.40+**: Browser automation with JavaScript support
+- **BeautifulSoup4**: HTML parsing and navigation
+- **Trafilatura**: Web content extraction
+- **Pydantic 2.5+**: Data validation and settings management
+- **OpenAI SDK 1.12+**: LLM API client (supports Groq)
+- **Rich**: Console output formatting
+
+### Development Tools
+- **pytest**: Test framework (206 tests)
+- **pytest-asyncio**: Async test support
+- **Ruff**: Fast Python linter and formatter
+- **httpx**: Modern async HTTP client
 
 ## Installation
 
 ### Prerequisites
 
-- Python 3.11 or higher
-- pip package manager
-- Git
+- **Python 3.11 or higher**
+- **pip** package manager
+- **Git**
+- **Internet connection** for crawling and LLM API calls
 
-### Setup
+### Setup Instructions
 
-1. **Clone the repository**:
-   ```bash
-   git clone https://github.com/Mehul8864/autonomous-lead-enrichment-agent.git
-   cd autonomous-lead-enrichment-agent
-   ```
-
-2. **Create a virtual environment**:
-   ```bash
-   # Windows
-   python -m venv venv
-   venv\Scripts\activate
-
-   # Linux/macOS
-   python3 -m venv venv
-   source venv/bin/activate
-   ```
-
-3. **Install dependencies**:
-   ```bash
-   pip install -r requirements.txt
-   ```
-
-4. **Install Playwright browsers**:
-   ```bash
-   # Install Chromium for browser automation
-   playwright install chromium
-   ```
-
-5. **Configure environment**:
-   ```bash
-   # Copy the example environment file
-   cp .env.example .env
-
-   # Edit .env and add your OpenAI API key
-   # OPENAI_API_KEY=your-api-key-here
-   ```
-
-## Configuration
-
-The system uses environment variables for configuration. See `.env.example` for all options:
-
-### Required Configuration
-- `LLM_PROVIDER`: Choose "openai" or "groq" (default: groq for free usage)
-- `OPENAI_API_KEY`: Your OpenAI API key (if using OpenAI provider)
-- `GROQ_API_KEY`: Your Groq API key (if using Groq provider - **free tier available**)
-
-### Optional Configuration
-- `OPENAI_MODEL`: Model to use (default: gpt-4o-mini)
-- `GROQ_MODEL`: Groq model to use (default: openai/gpt-oss-120b)
-- `LOG_LEVEL`: Logging verbosity (default: INFO)
-- `BROWSER_HEADLESS`: Run browser headless (default: true)
-- `MAX_PAGES_PER_DOMAIN`: Pages to crawl per domain (default: 10)
-- `GROQ_MAX_TOKENS_PER_REQUEST`: Maximum tokens per Groq request (default: 5000)
-- `OUTPUT_PATH`: Output directory (default: output)
-
-## Usage
-
-### Quick Start
+#### 1. Clone the Repository
 
 ```bash
-# Process company domains with autonomous research
-python main.py --domains postman.com supabase.com vapi.ai --output output/output.json
-
-# Enable verbose logging
-python main.py --domains example.com --verbose
-
-# Sequential processing (default is parallel)
-python main.py --domains example.com another.com --sequential
-
-# Load domains from file
-python main.py --domains companies.txt
+git clone https://github.com/Mehul8864/autonomous-lead-enrichment-agent.git
+cd autonomous-lead-enrichment-agent
 ```
 
-### Configuration
+#### 2. Create Virtual Environment
 
-Set required environment variables in `.env`:
+**Windows:**
+```bash
+python -m venv venv
+venv\Scripts\activate
+```
+
+**Linux/macOS:**
+```bash
+python3 -m venv venv
+source venv/bin/activate
+```
+
+#### 3. Install Dependencies
 
 ```bash
-# LLM Provider - Choose "openai" or "groq"
+pip install -e .
+```
+
+This installs all required packages listed in `pyproject.toml`.
+
+#### 4. Install Playwright Browser
+
+Playwright requires Chromium to be installed:
+
+```bash
+playwright install chromium
+```
+
+This downloads ~300MB of browser binaries.
+
+#### 5. Configure Environment Variables
+
+Copy the example environment file:
+
+```bash
+cp .env.example .env
+```
+
+Edit `.env` and add your Groq API key:
+
+```bash
+# LLM Provider (choose "openai" or "groq")
 LLM_PROVIDER=groq
 
-# Groq Configuration (Free tier available at https://console.groq.com)
+# Groq Configuration (Free tier: https://console.groq.com/keys)
 GROQ_API_KEY=your-groq-api-key-here
 GROQ_MODEL=openai/gpt-oss-120b
 
-# OR OpenAI Configuration
+# Optional: OpenAI Configuration
 # OPENAI_API_KEY=your-openai-api-key-here
 # OPENAI_MODEL=gpt-4o-mini
 
-# Optional - for enhanced LinkedIn discovery
-TAVILY_API_KEY=your-tavily-key
+# Optional: Tavily Search for enhanced LinkedIn discovery
+# TAVILY_API_KEY=your-tavily-api-key-here
 ```
 
-**Note:** The system is configured to use Groq by default, which offers a generous free tier. Get your free API key at https://console.groq.com/keys
+**To get a free Groq API key:**
+1. Visit https://console.groq.com
+2. Sign up for a free account
+3. Navigate to API Keys section
+4. Create a new API key
+5. Copy the key into `.env`
 
-### What It Does
+Groq offers a generous free tier with no credit card required.
 
-The autonomous research agent will:
-1. Crawl each company's website (respecting robots.txt)
-2. Extract and optimize content for LLM context (including LinkedIn profile URLs from pages)
-3. Use LLM (Groq or OpenAI) to extract structured intelligence
-4. Identify target audience/ICP from website content
-5. Optionally search for missing LinkedIn profiles via external search
-6. Calculate confidence scores with supporting evidence
-7. Generate structured JSON output with all findings
+## Usage
 
-### Example Output
+### Basic Command
+
+Process the three required domains and generate JSON output:
 
 ```bash
-$ python main.py --domains postman.com supabase.com vapi.ai
+python main.py --domains postman.com supabase.com vapi.ai --output output/output.json
+```
 
+### Command-Line Options
+
+```bash
+python main.py --help
+```
+
+**Arguments:**
+- `--domains`: Space-separated domain list OR path to text file (one domain per line)
+- `--output`: Output JSON file path (default: `output/output.json`)
+- `--verbose`: Enable debug logging
+- `--sequential`: Process domains sequentially (default: parallel with Groq concurrency=1)
+
+### Examples
+
+**Single domain:**
+```bash
+python main.py --domains example.com --output results.json
+```
+
+**Multiple domains:**
+```bash
+python main.py --domains postman.com github.com stripe.com
+```
+
+**Load domains from file:**
+```bash
+# Create domains.txt with one domain per line
+echo -e "postman.com\nsupabase.com\nvapi.ai" > domains.txt
+
+python main.py --domains domains.txt --output results.json
+```
+
+**Verbose logging:**
+```bash
+python main.py --domains postman.com --verbose
+```
+
+### Expected Output
+
+The command will:
+1. Crawl each domain (up to 10 pages per domain)
+2. Extract content and optimize for LLM context
+3. Send content to Groq for structured extraction
+4. Calculate confidence scores
+5. Write JSON to specified output path
+
+**Console output example:**
+```
 🚀 Starting Autonomous Research
 
 📊 Research Summary
 
 Domain         Status     Confidence  Leadership  Contacts
 ─────────────────────────────────────────────────────────
-postman.com    completed  0.82        3           2
-supabase.com   completed  0.78        4           1
-vapi.ai        completed  0.75        2           1
+postman.com    completed  0.95        3           2
+supabase.com   completed  0.75        0           4
+vapi.ai        completed  0.20        0           0
 
 Total: 3 domains processed, 3 successful
 
 ✓ Output written to: output/output.json
 ```
 
-The output JSON contains structured intelligence with:
-- Company name and overview
-- Target audience / ICP
-- Contact emails
-- Leadership team (with LinkedIn profiles)
-- Confidence scores and evidence
-- Source URLs and timestamps
+## Output Format
 
-**Note**: To generate real sample output, you need to:
-1. Configure API keys in `.env` (see `docs/sample-output-generation.md`)
-2. Run: `python main.py --domains postman.com supabase.com vapi.ai --output output/output.json`
+The generated JSON file contains structured intelligence for each domain:
 
-The repository includes a placeholder `output/output.json` with detailed instructions.
-
-### Domain Input File Format
-
-Create a text file with one domain per line:
+```json
+{
+  "metadata": {
+    "generated_at": "2026-12-30T17:03:01Z",
+    "total_domains": 3,
+    "successful_domains": 3,
+    "failed_domains": 0,
+    "model": "gpt-4o-mini",
+    "version": "1.0.0"
+  },
+  "companies": [
+    {
+      "company_name": "Postman",
+      "domain": "postman.com",
+      "company_overview": "Postman is an API platform for building and using APIs. It simplifies each step of the API lifecycle and streamlines collaboration to create better APIs faster.",
+      "target_audience": "Developers and engineering teams building APIs",
+      "contact_emails": ["info@postman.com"],
+      "leadership": [
+        {
+          "full_name": "Abhinav Asthana",
+          "role": "CEO & Co-Founder",
+          "linkedin_url": "https://www.linkedin.com/in/abhinavasthana",
+          "source_url": "https://www.postman.com/company/about-postman/"
+        }
+      ],
+      "confidence_score": 0.95,
+      "confidence_rationale": "Key company details are directly stated on official pages; leadership names and LinkedIn URLs are explicitly provided.",
+      "source_urls": [
+        "https://www.postman.com/company/about-postman/",
+        "https://www.postman.com/company/press-media/"
+      ],
+      "processing_status": "completed",
+      "warnings": [],
+      "evidence": [
+        {
+          "field_name": "company_overview",
+          "source_url": "https://www.postman.com/company/about-postman/",
+          "excerpt": "Postman is an API platform..."
+        }
+      ],
+      "extraction_timestamp": "2026-12-30T17:00:41Z"
+    }
+  ]
+}
 ```
-postman.com
-supabase.com
-vapi.ai
-# Comments start with #
-```
 
-## Development
+### Field Descriptions
 
-### Running Tests
+- **company_name**: Official company name
+- **domain**: Input domain
+- **company_overview**: Exactly 2 sentences describing the company
+- **target_audience**: Target audience / ICP
+- **contact_emails**: Public business email addresses
+- **leadership**: Array of team members with names, roles, LinkedIn URLs
+- **confidence_score**: 0.0-1.0 (see scoring below)
+- **confidence_rationale**: Explanation for the score
+- **source_urls**: All pages crawled
+- **processing_status**: "completed" or "failed"
+- **warnings**: Issues encountered (e.g., missing data)
+- **evidence**: Supporting excerpts for key claims
+- **extraction_timestamp**: When extraction occurred
+
+## Confidence Scoring
+
+Confidence scores are calculated deterministically based on data completeness:
+
+| Component | Points | Description |
+|-----------|--------|-------------|
+| Company name | 20% | Official name extracted |
+| Company overview | 20% | 2-sentence overview extracted |
+| Customer profile | 15% | Target audience and segments identified |
+| Contact emails | 15% | Public business emails found |
+| Leadership | 20% | Team members extracted (bonus for LinkedIn URLs) |
+| Evidence | 10% | Supporting evidence provided |
+
+**Score ranges:**
+- **0.8-1.0**: Excellent - comprehensive information
+- **0.6-0.8**: Good - most key information present
+- **0.4-0.6**: Fair - basic information available
+- **0.2-0.4**: Limited - minimal information found
+- **0.0-0.2**: Very limited - almost no information
+
+## Error Handling
+
+The system handles common errors gracefully:
+
+- **HTTP Errors**: Retries transient errors (429, 500, 502, 503, 504)
+- **Timeouts**: 30-second timeout per page, skips slow pages
+- **Bot Detection**: Accepts 403/401 as "disallowed by robots.txt"
+- **Missing Pages**: 404s and redirects handled without crashing
+- **LLM Errors**: Validation errors logged, extraction fails gracefully
+- **Groq Rate Limits**: Respects Retry-After headers
+- **One Domain Failure**: Other domains continue processing
+
+**Non-retryable errors** (fail fast):
+- Authentication errors (invalid API key)
+- 413 Request Too Large
+- Validation errors (malformed LLM response)
+
+## Token Optimization & Free Tier Limits
+
+### Groq Free Tier
+- **Model**: `openai/gpt-oss-120b`
+- **Tokens Per Minute (TPM)**: 8,000
+- **Max Request Size**: ~5,000 tokens (with prompt overhead)
+- **Concurrency**: 1 request at a time
+
+### Content Optimization
+1. Remove scripts, styles, navigation boilerplate
+2. Prioritize About/Team/Contact pages
+3. Truncate to fit token limit (~5,000 tokens for Groq)
+4. Use fallback token estimation if tiktoken unavailable
+
+If a page exceeds the limit, content is truncated, potentially losing some information.
+
+## Testing
+
+### Run All Tests
 
 ```bash
-# Run all tests
 pytest
-
-# Run with verbose output
-pytest -v
-
-# Run specific test file
-pytest tests/test_models.py
-
-# Run with coverage
-pytest --cov=lead_enrichment
 ```
 
-### Code Quality
+**Expected output:**
+```
+====================== 206 passed, 71 warnings in 9.38s =======================
+```
+
+### Run Specific Tests
+
+```bash
+# Configuration tests
+pytest tests/test_config.py -v
+
+# Crawler tests
+pytest tests/test_crawler.py -v
+
+# LLM extraction tests
+pytest tests/test_llm_models.py -v
+
+# End-to-end integration
+pytest tests/test_end_to_end.py -v
+```
+
+### Code Quality Checks
 
 ```bash
 # Run Ruff linter
-ruff check src/ tests/
+python -m ruff check src/ tests/
 
 # Auto-fix issues
-ruff check src/ tests/ --fix
+python -m ruff check src/ tests/ --fix
 
 # Format code
-ruff format src/ tests/
+python -m ruff format src/ tests/
 ```
 
-### Project Development Standards
+## Known Limitations
 
-This project follows professional engineering practices:
+### 1. LinkedIn URL Discovery Rate
+**Current**: ~60% of leadership members have LinkedIn URLs
 
-- **Type Safety**: Comprehensive type hints throughout
-- **Validation**: Pydantic models with strict validation
-- **Testing**: Automated tests for all core functionality
-- **Documentation**: Clear docstrings and inline comments
-- **Error Handling**: Structured exception hierarchy
-- **Logging**: Rich console output with appropriate log levels
-- **Configuration**: Environment-based with validation
-- **Code Quality**: Ruff linting and formatting
+**Reason**: URLs are only extracted if explicitly present on crawled pages. Many companies don't link to profiles on their public About/Team pages.
 
-## Target Companies
+**Mitigation**: Optional Tavily search integration can enhance discovery (also has free tier).
 
-The system is designed to work with any company domain. Test cases include:
+### 2. Token Limits
+**Groq**: 5,000 tokens/request to stay within 8K TPM limit
 
-1. **Postman** (postman.com) - API platform
-2. **Supabase** (supabase.com) - Open source Firebase alternative
-3. **Vapi** (vapi.ai) - Voice AI platform
+**Impact**: Large websites may have content truncated
+
+**Mitigation**: Prioritizes most relevant pages (About, Team, Contact)
+
+### 3. Bot Detection
+Some websites block automated crawlers even when robots.txt allows them.
+
+**Handling**: Accept 403 as "disallowed", log warning, continue
+
+### 4. Missing Public Data
+Not all companies publish:
+- Leadership names and roles
+- Contact emails
+- Target audience details
+
+**Handling**: Missing fields are null/empty arrays, confidence scores reflect incompleteness, warnings indicate missing data
+
+### 5. Rate Limits
+Groq free tier: 8,000 TPM
+
+**Handling**: Sequential processing (concurrency=1), respects Retry-After
+
+## Responsible Scraping
+
+This system follows web scraping best practices:
+
+- **Robots.txt Compliance**: RFC 9309 compliant, fail-closed for server errors
+- **User-Agent**: Identifies as browser (not bot)
+- **Rate Limiting**: 1-second delay between requests
+- **Crawl Depth**: Limited to 3 levels
+- **Page Limit**: Maximum 10 pages per domain
+- **No Authentication**: Only public pages
+- **No Aggressive Retries**: Respects 403/404 as final
+
+## Troubleshooting
+
+### "No module named 'playwright'"
+**Solution**: Run `pip install -e .` to install dependencies
+
+### "Executable doesn't exist"
+**Solution**: Run `playwright install chromium`
+
+### "Authentication error: Invalid API key"
+**Solution**: Check `.env` file has correct `GROQ_API_KEY`
+
+### "Request too large" / 413 error
+**Solution**: Reduce `GROQ_MAX_TOKENS_PER_REQUEST` in `.env` (default: 5000)
+
+### "No results for domain X"
+**Possible causes:**
+- Website blocks automated crawlers (check warnings)
+- robots.txt disallows crawling
+- No About/Team/Contact pages found
+- Groq rate limit exceeded (wait 1 minute)
+
+**Check logs**: Run with `--verbose` to see detailed crawl/extraction logs
+
+### Tests fail with "No module named X"
+**Solution**: Install dev dependencies: `pip install -e ".[dev]"`
+
+## Sample Output
+
+A sample `output.json` file is generated in the `output/` directory (gitignored). The latest execution results for postman.com, supabase.com, and vapi.ai are preserved as reference.
 
 ## License
 
-MIT License - See [LICENSE](LICENSE) for details
+MIT License
 
-## Contributing
+## Assignment Context
 
-This is a practical assignment project. For questions or issues, please open a GitHub issue.
+This project was created as a practical assignment for the **SoftwareBrio AI Engineer Intern** position. It demonstrates:
 
-## Project Status
-
-🚀 **SUBMISSION READY** - All 5 Milestones Complete
-
-This project demonstrates:
-- Professional Python architecture with type safety
-- Autonomous AI agent development with state management
-- LLM integration with structured outputs (Pydantic v2)
-- Web automation and intelligent content extraction
-- External API integration (search, LinkedIn discovery)
-- RFC 9309 robots.txt compliance (fail-closed for errors)
-- Parallel processing and resource management
+- Python architecture with type safety
+- Autonomous AI agent development
+- LLM integration with structured outputs
+- Web automation and content extraction
+- RFC 9309 robots.txt compliance
 - Evidence-backed information extraction
-- Comprehensive testing (178 tests, 100% passing)
-- Production-quality code with full documentation
+- Production-quality error handling
+- Comprehensive testing (206 tests)
 
-**Assignment Deliverables:**
-- ✅ Autonomous lead enrichment system (25/25 requirements met)
-- ✅ Sample output placeholder with generation guide
-- ✅ Comprehensive documentation (setup, architecture, demo script)
-- ⏳ Loom recording (2-3 min) - **MANUAL ACTION REQUIRED**
-- ⏳ TPM screening question answer - **MANUAL ACTION REQUIRED**
-- ⏳ LinkedIn profile URL - **MANUAL ACTION REQUIRED**
-
-See `docs/final-submission-email.md` for the complete submission checklist.
+**Repository**: https://github.com/Mehul8864/autonomous-lead-enrichment-agent
 
 ---
 
-**Repository**: https://github.com/Mehul8864/autonomous-lead-enrichment-agent  
-**Author**: Mehul Gupta  
-**Last Updated**: 2024
+**Note**: This system is designed for lead research and qualification. Always respect website terms of service and privacy policies. Do not use for spam or unauthorized data collection.
