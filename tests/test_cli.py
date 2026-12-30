@@ -48,7 +48,7 @@ def test_parse_args_defaults():
     """Test default argument values."""
     args = parse_args(["--domains", "example.com"])
 
-    assert args.output == Path("output")
+    assert args.output == Path("output/output.json")
     assert args.verbose is False
 
 

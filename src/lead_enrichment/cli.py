@@ -6,14 +6,16 @@ import sys
 from pathlib import Path
 
 from rich.console import Console
-from rich.progress import Progress, SpinnerColumn, TextColumn
+from rich.progress import Progress, SpinnerColumn, TextColumn, TaskID
 from rich.table import Table
 
 from lead_enrichment import __version__
+from lead_enrichment.agent import ResearchOrchestrator
 from lead_enrichment.config import get_settings
-from lead_enrichment.crawler import WebCrawler
-from lead_enrichment.extraction.token_optimizer import optimize_content_for_tokens
+from lead_enrichment.extraction.parallel_processor import ParallelProcessor
 from lead_enrichment.logging_config import get_logger, setup_logging
+from lead_enrichment.models import CompanyIntelligence
+from lead_enrichment.output import write_json_output
 
 console = Console()
 logger = get_logger(__name__)
@@ -60,9 +62,22 @@ For more information, visit: https://github.com/Mehul8864/autonomous-lead-enrich
     parser.add_argument(
         "--output",
         type=Path,
-        default=Path("output"),
+        default=Path("output/output.json"),
         metavar="PATH",
-        help="Output directory or file path (default: output/)",
+        help="Output file path (default: output/output.json)",
+    )
+
+    parser.add_argument(
+        "--parallel",
+        action="store_true",
+        default=True,
+        help="Enable parallel processing (default: enabled)",
+    )
+
+    parser.add_argument(
+        "--sequential",
+        action="store_true",
+        help="Force sequential processing (disables parallel)",
     )
 
     parser.add_argument(
@@ -139,14 +154,15 @@ def main() -> int:
     console.print("[bold]📋 Configuration:[/bold]")
     console.print(f"  • Domains: {len(domains)}")
     console.print(f"  • Output: {args.output}")
+    console.print(f"  • Processing: {'Sequential' if args.sequential else 'Parallel'}")
     console.print(f"  • Verbose: {args.verbose}\n")
 
     try:
         # Load settings
         settings = get_settings()
 
-        # Run crawler
-        return asyncio.run(run_crawler(domains, settings, args.output))
+        # Run research workflow
+        return asyncio.run(run_research_workflow(domains, settings, args))
 
     except KeyboardInterrupt:
         console.print("\n[yellow]⚠[/yellow] Interrupted by user")
@@ -157,106 +173,124 @@ def main() -> int:
         return 1
 
 
-async def run_crawler(domains: list[str], settings, output_path: Path) -> int:
+async def run_research_workflow(domains: list[str], settings, args) -> int:
     """
-    Run the crawler asynchronously.
+    Run the autonomous research workflow.
 
     Args:
-        domains: Domains to crawl
+        domains: Domains to research
         settings: Application settings
-        output_path: Output directory
+        args: CLI arguments
 
     Returns:
         Exit code
     """
-    console.print("[bold]🚀 Starting Crawler[/bold]\n")
+    console.print("[bold]🚀 Starting Autonomous Research[/bold]\n")
 
-    crawler = WebCrawler(settings)
+    # Create orchestrator
+    orchestrator = ResearchOrchestrator(settings)
 
-    with Progress(
-        SpinnerColumn(),
-        TextColumn("[progress.description]{task.description}"),
-        console=console,
-    ) as progress:
-        task = progress.add_task("Crawling domains...", total=len(domains))
+    try:
+        if args.sequential:
+            # Sequential processing
+            results = {}
+            with Progress(
+                SpinnerColumn(),
+                TextColumn("[progress.description]{task.description}"),
+                console=console,
+            ) as progress:
+                task = progress.add_task("Processing domains...", total=len(domains))
 
-        all_results = []
+                for i, domain in enumerate(domains, 1):
+                    progress.update(
+                        task, description=f"Researching {domain} ({i}/{len(domains)})..."
+                    )
+                    intelligence = await orchestrator.research_company(domain)
+                    results[domain] = intelligence
+                    progress.advance(task)
 
-        for i, domain in enumerate(domains, 1):
-            progress.update(task, description=f"Crawling {domain} ({i}/{len(domains)})...")
+        else:
+            # Parallel processing
+            processor = ParallelProcessor(settings)
 
-            try:
-                # Start browser if not already started
-                if not crawler.browser_manager._browser:
-                    await crawler.browser_manager.start()
+            with Progress(
+                SpinnerColumn(),
+                TextColumn("[progress.description]{task.description}"),
+                console=console,
+            ) as progress:
+                progress.add_task("Processing domains in parallel...", total=None)
 
-                result = await crawler.crawl_domain(domain)
-                all_results.append((domain, result))
-
-                # Show brief result
-                status_icon = "✓" if result.status.value in ["completed", "partial"] else "✗"
-                console.print(
-                    f"  {status_icon} {domain}: "
-                    f"{len(result.successfully_crawled_pages)} pages crawled "
-                    f"({result.crawl_duration:.1f}s)"
+                results = await processor.process_domains(
+                    domains=domains,
+                    process_func=orchestrator.research_company,
                 )
 
-            except Exception as e:
-                console.print(f"  ✗ {domain}: Failed ({e})")
-                logger.error(f"Error crawling {domain}: {e}")
+        # Display summary
+        display_results_summary(results)
 
-            progress.advance(task)
+        # Write output
+        try:
+            write_json_output(
+                intelligence_results=results,
+                output_path=args.output,
+                model=settings.openai_model,
+                version=__version__,
+            )
+            console.print(f"\n[green]✓[/green] Output written to: {args.output}\n")
+        except Exception as e:
+            console.print(f"\n[red]✗[/red] Failed to write output: {e}\n")
+            logger.error(f"Output write failed: {e}")
+            return 1
 
-        # Close browser
-        await crawler.browser_manager.close()
+        return 0
 
-    # Display summary
-    console.print("\n[bold]📊 Crawl Summary[/bold]\n")
+    finally:
+        await orchestrator.close()
+
+
+def display_results_summary(results: dict[str, CompanyIntelligence]) -> None:
+    """
+    Display summary of research results.
+
+    Args:
+        results: Dictionary of domain to intelligence
+    """
+    console.print("\n[bold]📊 Research Summary[/bold]\n")
 
     summary_table = Table()
     summary_table.add_column("Domain", style="cyan")
     summary_table.add_column("Status", style="green")
-    summary_table.add_column("Pages", justify="right")
-    summary_table.add_column("Failed", justify="right")
-    summary_table.add_column("Duration", justify="right")
+    summary_table.add_column("Confidence", justify="right")
+    summary_table.add_column("Leadership", justify="right")
+    summary_table.add_column("Contacts", justify="right")
 
-    total_pages = 0
-    total_failed = 0
+    for domain, intelligence in results.items():
+        status = intelligence.processing_status.value
+        status_color = (
+            "green"
+            if status == "completed"
+            else "yellow"
+            if status == "partial"
+            else "red"
+        )
 
-    for domain, result in all_results:
-        status_color = "green" if result.status.value == "completed" else "yellow" if result.status.value == "partial" else "red"
         summary_table.add_row(
             domain,
-            f"[{status_color}]{result.status.value}[/{status_color}]",
-            str(len(result.successfully_crawled_pages)),
-            str(len(result.failed_pages)),
-            f"{result.crawl_duration:.1f}s",
+            f"[{status_color}]{status}[/{status_color}]",
+            f"{intelligence.confidence_score:.2f}",
+            str(len(intelligence.leadership)),
+            str(len(intelligence.contact_emails)),
         )
-        total_pages += len(result.successfully_crawled_pages)
-        total_failed += len(result.failed_pages)
 
     console.print(summary_table)
 
-    console.print(f"\n[bold]Total:[/bold] {total_pages} pages crawled, {total_failed} failed\n")
-
-    # Show token optimization stats for first domain as example
-    if all_results and all_results[0][1].successfully_crawled_pages:
-        domain, result = all_results[0]
-        if result.successfully_crawled_pages:
-            console.print(f"[bold]🔧 Token Optimization Example ({domain}):[/bold]")
-            processed = optimize_content_for_tokens(
-                result.successfully_crawled_pages,
-                settings.max_context_tokens,
-                domain,
-            )
-            console.print(f"  • Original: {processed.estimated_original_tokens:,} tokens")
-            console.print(f"  • Optimized: {processed.final_context_tokens:,} tokens")
-            console.print(f"  • Reduction: {processed.reduction_percentage:.1f}%")
-            console.print(f"  • Pages included: {len(processed.source_urls)}\n")
-
-    console.print("[dim]Note: LLM extraction will be implemented in future milestones[/dim]\n")
-
-    return 0
+    # Overall stats
+    successful = sum(
+        1 for r in results.values() if r.processing_status.value == "completed"
+    )
+    console.print(
+        f"\n[bold]Total:[/bold] {len(results)} domains processed, {successful} successful\n"
+    )
 
 
 if __name__ == "__main__":
