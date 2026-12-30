@@ -161,9 +161,7 @@ class RobotsManager:
                     parser.parse([])  # Empty rules = allow all
                     return RobotsPolicy(domain=parsed.netloc, parser=parser)
                 else:
-                    logger.warning(
-                        f"Unexpected status {response.status_code} for {robots_url}"
-                    )
+                    logger.warning(f"Unexpected status {response.status_code} for {robots_url}")
                     # Conservative: allow all on error
                     parser.parse([])
                     return RobotsPolicy(domain=parsed.netloc, parser=parser)

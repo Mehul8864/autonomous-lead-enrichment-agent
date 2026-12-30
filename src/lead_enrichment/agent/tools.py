@@ -7,12 +7,11 @@ from lead_enrichment.config import Settings
 from lead_enrichment.crawler import WebCrawler
 from lead_enrichment.crawler.models import CrawlResult, ProcessedContent
 from lead_enrichment.extraction.token_optimizer import optimize_content_for_tokens
-from lead_enrichment.llm.confidence import calculate_confidence, identify_missing_fields
 from lead_enrichment.llm.cost_tracker import estimate_cost
 from lead_enrichment.llm.extractor import IntelligenceExtractor
 from lead_enrichment.llm.models import CompanyIntelligenceExtraction
 from lead_enrichment.logging_config import get_logger
-from lead_enrichment.models import CompanyIntelligence, LeadershipMember
+from lead_enrichment.models import LeadershipMember
 from lead_enrichment.search.client import SearchClient
 from lead_enrichment.search.linkedin_discovery import discover_linkedin_profile
 
@@ -155,7 +154,9 @@ class LLMExtractionTool:
             Tool result with extracted intelligence
         """
         try:
-            logger.info(f"LLMExtractionTool: Extracting intelligence for {processed_content.domain}")
+            logger.info(
+                f"LLMExtractionTool: Extracting intelligence for {processed_content.domain}"
+            )
 
             extraction: CompanyIntelligenceExtraction = await self.extractor.extract_intelligence(
                 processed_content
@@ -218,7 +219,9 @@ class LinkedInDiscoveryTool:
                     metrics={"profiles_discovered": 0, "search_available": False},
                 )
 
-            logger.info(f"LinkedInDiscoveryTool: Discovering profiles for {len(leadership)} members")
+            logger.info(
+                f"LinkedInDiscoveryTool: Discovering profiles for {len(leadership)} members"
+            )
 
             enriched_leadership = []
             profiles_discovered = 0
@@ -242,15 +245,15 @@ class LinkedInDiscoveryTool:
 
                 if url:
                     # Create enriched member with discovered URL
-                    enriched_member = member.model_copy(
-                        update={"linkedin_url": url}
-                    )
+                    enriched_member = member.model_copy(update={"linkedin_url": url})
                     enriched_leadership.append(enriched_member)
                     profiles_discovered += 1
                 else:
                     enriched_leadership.append(member)
 
-            logger.info(f"LinkedInDiscoveryTool: Discovered {profiles_discovered} LinkedIn profiles")
+            logger.info(
+                f"LinkedInDiscoveryTool: Discovered {profiles_discovered} LinkedIn profiles"
+            )
 
             return ToolResult(
                 success=True,

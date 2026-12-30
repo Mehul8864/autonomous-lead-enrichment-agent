@@ -11,4 +11,3 @@ __all__ = [
     "extract_clean_content",
     "extract_emails_from_html",
 ]
-

@@ -55,9 +55,7 @@ class IntelligenceExtractor:
                 response_model=CompanyIntelligenceExtraction,
             )
 
-        extraction = await retry_with_backoff(
-            _extract, max_retries=self.settings.llm_max_retries
-        )
+        extraction = await retry_with_backoff(_extract, max_retries=self.settings.llm_max_retries)
 
         # Validate and enhance
         if not extraction.domain:

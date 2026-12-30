@@ -136,7 +136,5 @@ async def discover_linkedin_profile(
             return None, best_confidence, query
 
     except Exception as e:
-        logger.warning(
-            f"LinkedIn discovery failed for {leadership_member.full_name}: {e}"
-        )
+        logger.warning(f"LinkedIn discovery failed for {leadership_member.full_name}: {e}")
         return None, 0.0, query

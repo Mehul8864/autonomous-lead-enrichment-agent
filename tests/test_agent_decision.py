@@ -22,7 +22,7 @@ def test_should_perform_search_with_missing_linkedin():
         domain="example.com",
         search_available=True,
     )
-    
+
     extraction = CompanyIntelligenceExtraction(
         domain="example.com",
         company_name="Example Corp",
@@ -36,7 +36,7 @@ def test_should_perform_search_with_missing_linkedin():
             )
         ],
     )
-    
+
     assert should_perform_search(state, extraction) is True
 
 
@@ -46,13 +46,13 @@ def test_should_not_search_without_availability():
         domain="example.com",
         search_available=False,  # Search not available
     )
-    
+
     extraction = CompanyIntelligenceExtraction(
         domain="example.com",
         company_name="Example Corp",
         confidence_score=0.3,  # Low confidence
     )
-    
+
     assert should_perform_search(state, extraction) is False
 
 
@@ -63,13 +63,13 @@ def test_should_not_search_if_already_performed():
         search_available=True,
         search_queries_made=5,  # Already searched
     )
-    
+
     extraction = CompanyIntelligenceExtraction(
         domain="example.com",
         company_name="Example Corp",
         confidence_score=0.3,
     )
-    
+
     assert should_perform_search(state, extraction) is False
 
 
@@ -79,14 +79,14 @@ def test_should_search_with_low_confidence():
         domain="example.com",
         search_available=True,
     )
-    
+
     extraction = CompanyIntelligenceExtraction(
         domain="example.com",
         company_name=None,  # Missing key field
         company_overview=None,
         confidence_score=0.4,  # Low confidence
     )
-    
+
     assert should_perform_search(state, extraction) is True
 
 
@@ -103,7 +103,7 @@ def test_should_continue_iteration_at_max():
         max_iterations=3,
     )
     state.iteration_count = 3
-    
+
     assert should_continue_iteration(state) is False
 
 
@@ -111,7 +111,7 @@ def test_should_continue_iteration_when_complete():
     """Test iteration stopping when workflow complete."""
     state = ResearchState(domain="example.com")
     state.mark_completed()
-    
+
     assert should_continue_iteration(state) is False
 
 
@@ -125,7 +125,7 @@ def test_should_continue_iteration_with_missing_fields():
         max_iterations=5,
     )
     state.iteration_count = 1
-    
+
     assert should_continue_iteration(state) is True
 
 
@@ -138,5 +138,5 @@ def test_should_not_continue_without_improvement_potential():
         max_iterations=5,
     )
     state.iteration_count = 1
-    
+
     assert should_continue_iteration(state) is False

@@ -38,9 +38,7 @@ class ParallelProcessor:
         Returns:
             Dictionary mapping domain to intelligence result
         """
-        logger.info(
-            f"Processing {len(domains)} domains with max concurrency {self.max_concurrent}"
-        )
+        logger.info(f"Processing {len(domains)} domains with max concurrency {self.max_concurrent}")
 
         # Create semaphore for concurrency control
         semaphore = asyncio.Semaphore(self.max_concurrent)
@@ -57,6 +55,7 @@ class ParallelProcessor:
                     logger.error(f"Error processing {domain}: {e}")
                     # Return failed intelligence
                     from lead_enrichment.models import ProcessingStatus
+
                     failed_result = CompanyIntelligence(
                         domain=domain,
                         processing_status=ProcessingStatus.FAILED,
@@ -116,6 +115,7 @@ class ParallelProcessor:
             except Exception as e:
                 logger.error(f"Error processing {domain}: {e}")
                 from lead_enrichment.models import ProcessingStatus
+
                 results_dict[domain] = CompanyIntelligence(
                     domain=domain,
                     processing_status=ProcessingStatus.FAILED,

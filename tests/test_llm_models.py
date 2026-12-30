@@ -103,9 +103,7 @@ def test_company_intelligence_extraction_defaults():
 def test_company_intelligence_extraction_confidence_bounds():
     """Test confidence score must be between 0 and 1."""
     # Valid
-    extraction = CompanyIntelligenceExtraction(
-        domain="example.com", confidence_score=0.75
-    )
+    extraction = CompanyIntelligenceExtraction(domain="example.com", confidence_score=0.75)
     assert extraction.confidence_score == 0.75
 
     # Invalid - too low
@@ -119,9 +117,7 @@ def test_company_intelligence_extraction_confidence_bounds():
 
 def test_company_intelligence_extraction_confidence_rounding():
     """Test that confidence scores are rounded to 2 decimals."""
-    extraction = CompanyIntelligenceExtraction(
-        domain="example.com", confidence_score=0.123456
-    )
+    extraction = CompanyIntelligenceExtraction(domain="example.com", confidence_score=0.123456)
     assert extraction.confidence_score == 0.12
 
 

@@ -129,8 +129,12 @@ def main() -> int:
 
     # Validate domains
     if not args.domains:
-        console.print("[yellow]⚠[/yellow] No domains specified. Use --domains to provide company domains.")
-        console.print("\n[dim]Example:[/dim] lead-enrichment --domains postman.com supabase.com vapi.ai\n")
+        console.print(
+            "[yellow]⚠[/yellow] No domains specified. Use --domains to provide company domains."
+        )
+        console.print(
+            "\n[dim]Example:[/dim] lead-enrichment --domains postman.com supabase.com vapi.ai\n"
+        )
         return 1
 
     # Process domains input
@@ -267,11 +271,7 @@ def display_results_summary(results: dict[str, CompanyIntelligence]) -> None:
     for domain, intelligence in results.items():
         status = intelligence.processing_status.value
         status_color = (
-            "green"
-            if status == "completed"
-            else "yellow"
-            if status == "partial"
-            else "red"
+            "green" if status == "completed" else "yellow" if status == "partial" else "red"
         )
 
         summary_table.add_row(
@@ -285,9 +285,7 @@ def display_results_summary(results: dict[str, CompanyIntelligence]) -> None:
     console.print(summary_table)
 
     # Overall stats
-    successful = sum(
-        1 for r in results.values() if r.processing_status.value == "completed"
-    )
+    successful = sum(1 for r in results.values() if r.processing_status.value == "completed")
     console.print(
         f"\n[bold]Total:[/bold] {len(results)} domains processed, {successful} successful\n"
     )

@@ -1,6 +1,5 @@
 """Intelligent page discovery and URL prioritization."""
 
-
 from bs4 import BeautifulSoup
 from playwright.async_api import Page
 from pydantic import HttpUrl

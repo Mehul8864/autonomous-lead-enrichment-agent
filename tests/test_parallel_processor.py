@@ -52,6 +52,7 @@ async def test_process_domains_parallel(processor):
 @pytest.mark.asyncio
 async def test_process_domains_with_error(processor):
     """Test that one failed domain doesn't stop others."""
+
     async def mock_process_with_error(domain: str) -> CompanyIntelligence:
         """Mock processing that fails for specific domain."""
         if domain == "fail.com":

@@ -1,6 +1,5 @@
 """Tests for URL utilities."""
 
-
 from lead_enrichment.crawler.url_utils import (
     calculate_url_priority,
     get_base_domain,
@@ -90,9 +89,8 @@ def test_calculate_url_priority():
     assert calculate_url_priority("https://example.com/blog/post/123") < 20
 
     # Anchor text bonus
-    assert (
-        calculate_url_priority("https://example.com/page", "About Us")
-        > calculate_url_priority("https://example.com/page", "Click Here")
+    assert calculate_url_priority("https://example.com/page", "About Us") > calculate_url_priority(
+        "https://example.com/page", "Click Here"
     )
 
 

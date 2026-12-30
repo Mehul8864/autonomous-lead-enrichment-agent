@@ -136,10 +136,7 @@ def optimize_content_for_tokens(
     pages = deduplicate_content(pages)
 
     # Sort by relevance
-    pages_with_scores = [
-        (page, calculate_page_relevance_score(page))
-        for page in pages
-    ]
+    pages_with_scores = [(page, calculate_page_relevance_score(page)) for page in pages]
     pages_with_scores.sort(key=lambda x: x[1], reverse=True)
 
     # Build optimized content within budget

@@ -175,9 +175,7 @@ class SearchClient:
                 last_error = e
                 if attempt < max_retries - 1:
                     wait_time = 2**attempt  # Exponential backoff
-                    logger.warning(
-                        f"Transient error, retrying in {wait_time}s: {e}"
-                    )
+                    logger.warning(f"Transient error, retrying in {wait_time}s: {e}")
                     await asyncio.sleep(wait_time)
                     continue
                 else:
@@ -192,9 +190,7 @@ class SearchClient:
                 last_error = e
                 if attempt < max_retries - 1:
                     wait_time = 2**attempt
-                    logger.warning(
-                        f"Server error, retrying in {wait_time}s: {e}"
-                    )
+                    logger.warning(f"Server error, retrying in {wait_time}s: {e}")
                     await asyncio.sleep(wait_time)
                     continue
                 else:

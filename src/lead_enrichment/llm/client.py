@@ -84,8 +84,7 @@ class LLMClient:
 
         try:
             logger.debug(
-                f"Calling OpenAI API with model={self.settings.openai_model}, "
-                f"temperature={temp}"
+                f"Calling OpenAI API with model={self.settings.openai_model}, temperature={temp}"
             )
 
             # Use OpenAI's beta parse feature for structured outputs

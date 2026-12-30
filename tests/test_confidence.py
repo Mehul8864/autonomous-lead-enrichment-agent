@@ -37,9 +37,7 @@ def test_confidence_complete():
 
 def test_identify_missing_fields():
     """Test missing fields identification."""
-    extraction = CompanyIntelligenceExtraction(
-        domain="example.com", company_name="Acme Corp"
-    )
+    extraction = CompanyIntelligenceExtraction(domain="example.com", company_name="Acme Corp")
 
     missing = identify_missing_fields(extraction)
 

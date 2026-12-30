@@ -176,7 +176,9 @@ class ResearchOrchestrator:
             company_name=extraction.company_name,
             domain=state.domain,
             company_overview=extraction.company_overview,
-            target_audience=extraction.customer_profile.description if extraction.customer_profile else None,
+            target_audience=extraction.customer_profile.description
+            if extraction.customer_profile
+            else None,
             contact_emails=extraction.contact_emails or [],
             leadership=[
                 LeadershipMember(

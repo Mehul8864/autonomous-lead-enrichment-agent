@@ -20,13 +20,13 @@ def test_calculate_match_confidence_full_match():
         snippet="Chief Executive Officer at Acme Corp. Leading innovation...",
         score=0.95,
     )
-    
+
     confidence = calculate_match_confidence(
         result=result,
         person_name="John Doe",
         company_name="Acme Corp",
     )
-    
+
     # Should have high confidence
     assert confidence >= 0.7
 
@@ -38,13 +38,13 @@ def test_calculate_match_confidence_partial_match():
         url=HttpUrl("https://www.linkedin.com/in/jsmith"),
         snippet="Software engineer with 10 years experience",
     )
-    
+
     confidence = calculate_match_confidence(
         result=result,
         person_name="John Doe",  # Different last name
         company_name="Acme Corp",  # Company not mentioned
     )
-    
+
     # Should have lower confidence
     assert confidence < 0.5
 
@@ -56,13 +56,13 @@ def test_calculate_match_confidence_non_linkedin():
         url=HttpUrl("https://twitter.com/johndoe"),  # Not LinkedIn
         snippet="CEO at Acme Corp",
     )
-    
+
     confidence = calculate_match_confidence(
         result=result,
         person_name="John Doe",
         company_name="Acme Corp",
     )
-    
+
     # Should have reduced confidence without LinkedIn URL (name + company = 0.8, no LinkedIn bonus)
     assert confidence <= 0.8
 
@@ -74,7 +74,7 @@ async def test_discover_linkedin_profile_success():
         full_name="Jane Smith",
         role="CTO",
     )
-    
+
     mock_search_client = AsyncMock()
     mock_search_client.is_available.return_value = True
     mock_search_client.search.return_value = SearchResponse(
@@ -89,14 +89,14 @@ async def test_discover_linkedin_profile_success():
         ],
         total_results=1,
     )
-    
+
     url, confidence, query = await discover_linkedin_profile(
         leadership_member=leadership,
         company_name="Acme Corp",
         search_client=mock_search_client,
         min_confidence=0.7,
     )
-    
+
     assert url == "https://www.linkedin.com/in/janesmith"
     assert confidence >= 0.7
     assert "Jane Smith" in query
@@ -110,7 +110,7 @@ async def test_discover_linkedin_profile_low_confidence():
         full_name="John Doe",
         role="Engineer",
     )
-    
+
     mock_search_client = AsyncMock()
     mock_search_client.is_available.return_value = True
     mock_search_client.search.return_value = SearchResponse(
@@ -124,14 +124,14 @@ async def test_discover_linkedin_profile_low_confidence():
         ],
         total_results=1,
     )
-    
+
     url, confidence, query = await discover_linkedin_profile(
         leadership_member=leadership,
         company_name="Acme Corp",
         search_client=mock_search_client,
         min_confidence=0.7,
     )
-    
+
     # Should not return URL due to low confidence
     assert url is None
     assert confidence < 0.7
@@ -141,22 +141,22 @@ async def test_discover_linkedin_profile_low_confidence():
 async def test_discover_linkedin_profile_search_unavailable():
     """Test graceful handling when search is unavailable."""
     from unittest.mock import MagicMock
-    
+
     leadership = LeadershipMember(
         full_name="Jane Doe",
         role="CEO",
     )
-    
+
     # Use MagicMock for synchronous is_available method
     mock_search_client = MagicMock()
     mock_search_client.is_available.return_value = False
-    
+
     url, confidence, query = await discover_linkedin_profile(
         leadership_member=leadership,
         company_name="Acme Corp",
         search_client=mock_search_client,
     )
-    
+
     assert url is None
     assert confidence == 0.0
     assert query is None
@@ -169,7 +169,7 @@ async def test_discover_linkedin_profile_no_results():
         full_name="Unknown Person",
         role="Manager",
     )
-    
+
     mock_search_client = AsyncMock()
     mock_search_client.is_available.return_value = True
     mock_search_client.search.return_value = SearchResponse(
@@ -177,13 +177,13 @@ async def test_discover_linkedin_profile_no_results():
         results=[],
         total_results=0,
     )
-    
+
     url, confidence, query = await discover_linkedin_profile(
         leadership_member=leadership,
         company_name="Acme Corp",
         search_client=mock_search_client,
     )
-    
+
     assert url is None
     assert confidence == 0.0
     assert query is not None
@@ -196,7 +196,7 @@ async def test_discover_linkedin_profile_filters_non_linkedin():
         full_name="John Doe",
         role="CEO",
     )
-    
+
     mock_search_client = AsyncMock()
     mock_search_client.is_available.return_value = True
     mock_search_client.search.return_value = SearchResponse(
@@ -215,13 +215,13 @@ async def test_discover_linkedin_profile_filters_non_linkedin():
         ],
         total_results=2,
     )
-    
+
     url, confidence, query = await discover_linkedin_profile(
         leadership_member=leadership,
         company_name="Company",
         search_client=mock_search_client,
         min_confidence=0.5,
     )
-    
+
     # Should only consider LinkedIn URL
     assert url == "https://www.linkedin.com/in/johndoe"

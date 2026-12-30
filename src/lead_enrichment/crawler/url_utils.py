@@ -19,14 +19,16 @@ def normalize_url(url: str) -> str:
     parsed = urlparse(url)
 
     # Remove fragment
-    normalized = urlunparse((
-        parsed.scheme,
-        parsed.netloc.lower(),
-        parsed.path or "/",
-        parsed.params,
-        parsed.query,
-        "",  # No fragment
-    ))
+    normalized = urlunparse(
+        (
+            parsed.scheme,
+            parsed.netloc.lower(),
+            parsed.path or "/",
+            parsed.params,
+            parsed.query,
+            "",  # No fragment
+        )
+    )
 
     # Remove trailing slash if not root
     if normalized.endswith("/") and len(parsed.path) > 1:
@@ -173,8 +175,15 @@ def calculate_url_priority(url: str, anchor_text: str = "") -> int:
 
     # High-priority paths
     high_priority_paths = [
-        "/about", "/team", "/leadership", "/company", "/contact",
-        "/founders", "/our-team", "/about-us", "/contact-us",
+        "/about",
+        "/team",
+        "/leadership",
+        "/company",
+        "/contact",
+        "/founders",
+        "/our-team",
+        "/about-us",
+        "/contact-us",
     ]
 
     for path in high_priority_paths:
@@ -184,7 +193,10 @@ def calculate_url_priority(url: str, anchor_text: str = "") -> int:
 
     # Medium-priority paths
     medium_priority_paths = [
-        "/product", "/solutions", "/careers", "/pricing",
+        "/product",
+        "/solutions",
+        "/careers",
+        "/pricing",
     ]
 
     for path in medium_priority_paths:
@@ -194,8 +206,15 @@ def calculate_url_priority(url: str, anchor_text: str = "") -> int:
 
     # Anchor text relevance
     relevant_keywords = [
-        "about", "team", "leadership", "company", "contact",
-        "founders", "our team", "meet the team", "who we are",
+        "about",
+        "team",
+        "leadership",
+        "company",
+        "contact",
+        "founders",
+        "our team",
+        "meet the team",
+        "who we are",
     ]
 
     for keyword in relevant_keywords:

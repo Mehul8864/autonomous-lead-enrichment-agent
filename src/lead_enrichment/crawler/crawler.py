@@ -65,7 +65,10 @@ class WebCrawler:
 
             # Crawl discovered pages in priority order
             crawl_count = 1
-            while discovery.should_continue_crawling() and crawl_count < self.settings.max_pages_per_domain:
+            while (
+                discovery.should_continue_crawling()
+                and crawl_count < self.settings.max_pages_per_domain
+            ):
                 next_urls = discovery.get_next_urls_to_crawl(limit=5)
                 if not next_urls:
                     break
