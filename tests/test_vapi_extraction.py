@@ -1,5 +1,4 @@
 """Regression test for Vapi extraction quality."""
-import pytest
 
 from lead_enrichment.crawler.models import CrawledPage
 from lead_enrichment.extraction.token_optimizer import (
@@ -98,7 +97,7 @@ def test_vapi_homepage_included_in_optimization():
     # Homepage should be in source URLs
     homepage_url = str(homepage.final_url)
     source_urls_str = [str(url) for url in result.source_urls]
-    
+
     assert homepage_url in source_urls_str, "Homepage should be included in optimized content"
     # Homepage should be first (highest priority)
     assert source_urls_str[0] == homepage_url, "Homepage should be first in priority order"
@@ -106,7 +105,7 @@ def test_vapi_homepage_included_in_optimization():
 
 def test_company_overview_extractable_from_homepage_content():
     """Test that realistic homepage content is sufficient for company overview extraction.
-    
+
     This is a regression test to prevent the issue where Vapi.ai homepage content
     was being dropped during token optimization, resulting in null company_overview.
     """
@@ -118,16 +117,16 @@ def test_company_overview_extractable_from_homepage_content():
         status_code=200,
         clean_content="""
         Vapi - Build Advanced Voice AI Agents
-        
+
         One platform for all your voice agents.
         Orchestration, real-time monitoring, and enterprise-grade configurability built for scale.
-        
+
         Build, test, and deploy in minutes.
-        
+
         Trusted at enterprise scale.
         Built for Enterprises.
         Everything a Fortune 100 needs to deploy at scale.
-        
+
         SOC 2, HIPAA, and PCI compliant.
         """,
         content_length=400,
@@ -144,11 +143,11 @@ def test_company_overview_extractable_from_homepage_content():
     # Verify homepage is included
     assert len(result.source_urls) > 0, "Should include homepage"
     assert str(result.source_urls[0]) == "https://vapi.ai/", "Homepage should be first"
-    
+
     # Verify content is present
     assert "Build Advanced Voice AI Agents" in result.combined_content
     assert "platform for all your voice agents" in result.combined_content
-    
+
     # This content should be sufficient for LLM to extract:
     # - Company overview: mentions "platform", "voice agents", "enterprise scale"
     # - Target audience: mentions "Enterprises", "Fortune 100"
