@@ -30,10 +30,11 @@ class Settings(BaseSettings):
         description="Optional OpenAI API base URL for custom endpoints",
     )
 
-    # Search API Configuration (optional)
-    search_api_key: str | None = Field(
+    # Search API Configuration (optional - Tavily)
+    tavily_api_key: str | None = Field(
         default=None,
-        description="Optional search API key for enhanced discovery",
+        description="Optional Tavily API key for external search",
+        alias="search_api_key",  # Accept both names
     )
 
     # Logging Configuration
@@ -137,6 +138,11 @@ class Settings(BaseSettings):
         if isinstance(v, str):
             return Path(v)
         return v
+
+    @property
+    def search_api_key(self) -> str | None:
+        """Get search API key (alias for tavily_api_key)."""
+        return self.tavily_api_key
 
     def validate_required_config(self) -> None:
         """Validate that all required configuration is present."""
