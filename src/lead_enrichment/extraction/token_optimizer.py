@@ -4,25 +4,24 @@ import re
 
 from lead_enrichment.crawler.models import CrawledPage, ProcessedContent
 from lead_enrichment.extraction.content_cleaner import truncate_to_char_limit
+from lead_enrichment.extraction.tokenizer import count_tokens, truncate_to_token_limit
 from lead_enrichment.logging_config import get_logger
 
 logger = get_logger(__name__)
 
 
-def estimate_tokens(text: str) -> int:
+def estimate_tokens(text: str, model: str = "gpt-4o-mini") -> int:
     """
-    Estimate token count for text.
-
-    Uses a simple heuristic: ~4 characters per token.
-    This is conservative and works well for English text.
+    Estimate token count for text using tiktoken or fallback.
 
     Args:
         text: Text to estimate
+        model: OpenAI model for tokenizer selection
 
     Returns:
-        Estimated token count
+        Token count (accurate if tiktoken available, estimate otherwise)
     """
-    return len(text) // 4
+    return count_tokens(text, model)
 
 
 def calculate_page_relevance_score(page: CrawledPage) -> int:
@@ -112,6 +111,7 @@ def optimize_content_for_tokens(
     pages: list[CrawledPage],
     max_tokens: int,
     domain: str,
+    model: str = "gpt-4o-mini",
 ) -> ProcessedContent:
     """
     Optimize page content to fit within token budget.
@@ -120,6 +120,7 @@ def optimize_content_for_tokens(
         pages: List of crawled pages
         max_tokens: Maximum token budget
         domain: Domain being processed
+        model: OpenAI model for accurate tokenization
 
     Returns:
         Processed and optimized content
@@ -127,7 +128,8 @@ def optimize_content_for_tokens(
     # Calculate statistics
     original_chars = sum(page.content_length for page in pages)
     original_tokens = estimate_tokens(
-        "\n\n".join(page.clean_content for page in pages)
+        "\n\n".join(page.clean_content for page in pages),
+        model,
     )
 
     # Deduplicate
@@ -154,7 +156,7 @@ def optimize_content_for_tokens(
         header += f"URL: {page.final_url}\n\n"
         section = header + page.clean_content
 
-        section_tokens = estimate_tokens(section)
+        section_tokens = estimate_tokens(section, model)
 
         # Check if adding this would exceed budget
         if current_tokens + section_tokens > max_tokens:
@@ -178,7 +180,7 @@ def optimize_content_for_tokens(
 
     combined_content = "\n".join(combined_parts)
     final_chars = len(combined_content)
-    final_tokens = estimate_tokens(combined_content)
+    final_tokens = estimate_tokens(combined_content, model)
 
     # Calculate reduction
     reduction = 0.0

@@ -118,6 +118,7 @@ class ContentProcessorTool:
                 pages=crawl_result.successfully_crawled_pages,
                 max_tokens=self.settings.max_context_tokens,
                 domain=domain,
+                model=self.settings.openai_model,
             )
 
             return ToolResult(
