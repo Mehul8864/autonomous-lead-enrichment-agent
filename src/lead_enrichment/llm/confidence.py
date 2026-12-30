@@ -27,13 +27,13 @@ def calculate_confidence(extraction: CompanyIntelligenceExtraction) -> float:
         score += 0.20
 
     # Customer profile (15 points)
-    if extraction.customer_profile.target_audience:
+    if extraction.customer_profile and extraction.customer_profile.target_audience:
         score += 0.10
-    if extraction.customer_profile.customer_segments:
+    if extraction.customer_profile and extraction.customer_profile.customer_segments:
         score += 0.05
 
     # Contacts (15 points)
-    if extraction.public_contacts.contact_emails:
+    if extraction.public_contacts and extraction.public_contacts.contact_emails:
         score += 0.15
 
     # Leadership (20 points)
@@ -68,10 +68,10 @@ def identify_missing_fields(extraction: CompanyIntelligenceExtraction) -> list[s
     if not extraction.company_overview:
         missing.append("company_overview")
 
-    if not extraction.customer_profile.target_audience:
+    if not extraction.customer_profile or not extraction.customer_profile.target_audience:
         missing.append("target_audience")
 
-    if not extraction.public_contacts.contact_emails:
+    if not extraction.public_contacts or not extraction.public_contacts.contact_emails:
         missing.append("contact_emails")
 
     if not extraction.leadership:
