@@ -80,7 +80,7 @@ def assess_completeness(extraction: CompanyIntelligenceExtraction) -> tuple[bool
     # - At least one of: contacts, leadership, or high confidence ICP
     has_basic_info = extraction.company_name or extraction.company_overview
     has_actionable_data = (
-        (extraction.contact_emails and len(extraction.contact_emails) > 0)
+        (extraction.public_contacts and extraction.public_contacts.contact_emails and len(extraction.public_contacts.contact_emails) > 0)
         or (extraction.leadership and len(extraction.leadership) > 0)
         or (extraction.customer_profile and extraction.confidence_score >= 0.6)
     )

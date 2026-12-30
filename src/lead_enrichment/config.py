@@ -117,7 +117,7 @@ class Settings(BaseSettings):
         le=200000,
     )
     groq_max_tokens_per_request: int = Field(
-        default=6000,
+        default=5000,
         description="Maximum tokens per Groq request (staying below 8K TPM limit)",
         ge=1000,
         le=10000,

@@ -176,10 +176,10 @@ class ResearchOrchestrator:
             company_name=extraction.company_name,
             domain=state.domain,
             company_overview=extraction.company_overview,
-            target_audience=extraction.customer_profile.description
+            target_audience=extraction.customer_profile.target_audience
             if extraction.customer_profile
             else None,
-            contact_emails=extraction.contact_emails or [],
+            contact_emails=extraction.public_contacts.contact_emails if extraction.public_contacts else [],
             leadership=[
                 LeadershipMember(
                     full_name=member.full_name,
@@ -198,7 +198,7 @@ class ResearchOrchestrator:
                 Evidence(
                     field_name=ev.field_name,
                     source_url=ev.source_url,
-                    excerpt=ev.excerpt,
+                    excerpt=ev.supporting_excerpt,
                 )
                 for ev in (extraction.evidence or [])
             ],

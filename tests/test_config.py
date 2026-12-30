@@ -30,7 +30,7 @@ def test_settings_defaults(monkeypatch, tmp_path):
     assert settings.max_concurrent_domains == 3
     assert settings.groq_max_concurrent_domains == 1
     assert settings.max_context_tokens == 100000
-    assert settings.groq_max_tokens_per_request == 6000
+    assert settings.groq_max_tokens_per_request == 5000
     assert settings.output_path == Path("output")
 
 

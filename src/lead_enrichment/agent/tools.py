@@ -113,9 +113,15 @@ class ContentProcessorTool:
         try:
             logger.info(f"ContentProcessorTool: Processing content for {domain}")
 
+            # Use Groq-specific token limit if Groq provider
+            max_tokens = self.settings.max_context_tokens
+            if self.settings.llm_provider == "groq":
+                max_tokens = self.settings.groq_max_tokens_per_request
+                logger.debug(f"Using Groq token limit: {max_tokens}")
+
             processed = optimize_content_for_tokens(
                 pages=crawl_result.successfully_crawled_pages,
-                max_tokens=self.settings.max_context_tokens,
+                max_tokens=max_tokens,
                 domain=domain,
                 model=self.settings.openai_model,
             )
@@ -164,7 +170,7 @@ class LLMExtractionTool:
 
             # Calculate cost
             cost = estimate_cost(
-                model=self.settings.openai_model,
+                model_name=self.settings.openai_model,
                 input_tokens=processed_content.final_context_tokens,
                 output_tokens=len(str(extraction.model_dump_json())) // 4,
             )
